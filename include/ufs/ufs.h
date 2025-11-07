@@ -659,6 +659,11 @@ struct ufs_dev_info {
 	bool hid_sup;
 	bool zwor_sup;
 
+	/* Unique device ID string (manufacturer+model+serial+version+date) */
+	char *device_id;
+	u8 rpmb_io_size;
+	u8 rpmb_region_size[4];
+
 	ANDROID_KABI_RESERVE(1);
 	ANDROID_KABI_RESERVE(2);
 	ANDROID_OEM_DATA(1);
