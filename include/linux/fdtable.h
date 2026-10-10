@@ -106,6 +106,7 @@ static inline bool close_on_exec(unsigned int fd, const struct files_struct *fil
 
 struct task_struct;
 
+struct files_struct *get_files_struct(struct task_struct *task);
 void put_files_struct(struct files_struct *fs);
 int unshare_files(void);
 struct fd_range {
@@ -118,6 +119,7 @@ int iterate_fd(struct files_struct *, unsigned,
 		const void *);
 
 extern int close_fd(unsigned int fd);
+int __close_fd(struct files_struct *files, unsigned int fd);
 extern struct file *file_close_fd(unsigned int fd);
 
 extern struct kmem_cache *files_cachep;
