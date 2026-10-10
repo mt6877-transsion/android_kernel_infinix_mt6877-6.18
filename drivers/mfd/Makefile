@@ -186,7 +186,7 @@ obj-$(CONFIG_MFD_MP2629)	+= mp2629.o
 
 obj-$(CONFIG_MFD_MT6360)	+= mt6360-core.o
 obj-$(CONFIG_MFD_MT6370)	+= mt6370.o
-mt6397-objs			:= mt6397-core.o mt6397-irq.o mt6358-irq.o
+mt6397-objs			:= mt6397-core.o mt6397-irq.o mt6358-irq.o mt6358-ipi.o
 obj-$(CONFIG_MFD_MT6397)	+= mt6397.o
 
 obj-$(CONFIG_RZ_MTU3)		+= rz-mtu3.o
@@ -303,3 +303,16 @@ obj-$(CONFIG_MFD_RSMU_SPI)	+= rsmu_spi.o rsmu_core.o
 obj-$(CONFIG_MFD_UPBOARD_FPGA)	+= upboard-fpga.o
 
 obj-$(CONFIG_MFD_LOONGSON_SE)	+= loongson-se.o
+
+subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/include
+subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat/$(MTK_PLATFORM)/include
+subdir-ccflags-$(CONFIG_MTK_TINYSYS_SSPM_SUPPORT) += -I$(srctree)/drivers/misc/mediatek/sspm/
+obj-$(CONFIG_MFD_MT6397) += mt63xx-oc-debug.o
+ifeq ($(CONFIG_DEBUG_FS),y)
+obj-$(CONFIG_MFD_MT6397) += mt63xx-debug.o
+endif
+obj-$(CONFIG_MTK_MFD_SPMI_PMIC) += mtk-spmi-pmic.o
+obj-$(CONFIG_MFD_MT6358) += mt6358-core.o mt635x-ot-debug.o
+obj-$(CONFIG_MFD_MT6362) += mt6362-core.o
+obj-$(CONFIG_MT6358_MISC) += mt6358-misc.o
+obj-$(CONFIG_MT6397_MISC) += mt6397-misc.o
