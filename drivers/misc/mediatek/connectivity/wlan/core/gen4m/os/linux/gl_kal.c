@@ -46,7 +46,9 @@
 #include <linux/ip.h>
 #include <linux/tcp.h>
 #include <linux/ipv6.h>
+#include <net/gro.h>
 #include <net/ipv6.h>
+#include <net/rps.h>
 #include <net/sch_generic.h>
 #include <linux/skbuff.h>
 #include <linux/module.h>
@@ -1879,14 +1881,7 @@ uint32_t kal_is_skb_gro(struct ADAPTER *prAdapter, uint8_t ucBssIdx)
 
 static inline void napi_gro_flush_list(struct napi_struct *napi)
 {
-	napi_gro_flush(napi, false);
-#if KERNEL_VERSION(5, 4, 0) <= CFG80211_VERSION_CODE
-	if (napi->rx_count) {
-		netif_receive_skb_list(&napi->rx_list);
-		INIT_LIST_HEAD(&napi->rx_list);
-		napi->rx_count = 0;
-	}
-#endif
+	gro_flush_normal(&napi->gro, false);
 }
 
 static inline void kal_gro_flush_queue(struct GLUE_INFO *prGlueInfo)
@@ -1925,7 +1920,7 @@ void kal_gro_flush(struct ADAPTER *prAdapter)
 		DBGLOG_LIMITED(INIT, TRACE, "napi_gro_flush.\n");
 #if KERNEL_VERSION(5, 4, 0) <= CFG80211_VERSION_CODE
 		prGlueInfo->u4PendingFlushNum =
-			prGlueInfo->napi.rx_count;
+			prGlueInfo->napi.gro.rx_count;
 #else
 		prGlueInfo->u4PendingFlushNum = 0;
 #endif
