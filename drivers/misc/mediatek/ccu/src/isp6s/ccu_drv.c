@@ -1718,9 +1718,7 @@ static int ccu_setup_dma(struct device *dev)
 	 * up to 1 MiB each. The platform's default 64 KiB segment limit would
 	 * reject these buffers in the shared DMA-BUF/legacy ION mapping path.
 	 */
-	ret = dma_set_max_seg_size(dev, UINT_MAX);
-	if (ret)
-		return dev_err_probe(dev, ret, "failed to set CCU DMA segment size\n");
+	dma_set_max_seg_size(dev, UINT_MAX);
 
 	return 0;
 }

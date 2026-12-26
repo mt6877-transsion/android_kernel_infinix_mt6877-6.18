@@ -167,7 +167,9 @@ int mtk_vcodec_setup_dma(struct mtk_vcodec_dev *dev)
 	if (ret)
 		return ret;
 
-	return dma_set_max_seg_size(&dev->plat_dev->dev, UINT_MAX);
+	dma_set_max_seg_size(&dev->plat_dev->dev, UINT_MAX);
+
+	return 0;
 }
 EXPORT_SYMBOL_GPL(mtk_vcodec_setup_dma);
 

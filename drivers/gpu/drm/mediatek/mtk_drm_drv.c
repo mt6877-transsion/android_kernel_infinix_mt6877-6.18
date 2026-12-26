@@ -3109,12 +3109,7 @@ static int mtk_drm_kms_init(struct drm_device *drm)
 	 * one contiguous IOVA.  Allow the DMA layer to merge the full mapped
 	 * scatterlist when it is attached through the OVL device.
 	 */
-	ret = dma_set_max_seg_size(private->dma_dev, UINT_MAX);
-	if (ret) {
-		dev_err(private->dma_dev,
-			"Failed to set DMA segment size: %d\n", ret);
-		goto err_component_unbind;
-	}
+	dma_set_max_seg_size(private->dma_dev, UINT_MAX);
 
 	/*
 	 * We don't use the drm_irq_install() helpers provided by the DRM

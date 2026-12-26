@@ -245,9 +245,7 @@ struct mdw_mem_ops *mdw_mem_dma_init(struct device *dev)
 	ret = dma_set_mask_and_coherent(dev, DMA_BIT_MASK(34));
 	if (ret)
 		return ERR_PTR(ret);
-	ret = dma_set_max_seg_size(dev, U32_MAX);
-	if (ret)
-		return ERR_PTR(ret);
+	dma_set_max_seg_size(dev, U32_MAX);
 	mdw_dma_device = get_device(dev);
 	return &mdw_dma_ops;
 }
