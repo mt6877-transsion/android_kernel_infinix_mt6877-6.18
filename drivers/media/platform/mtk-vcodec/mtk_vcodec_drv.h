@@ -531,6 +531,11 @@ static inline struct mtk_vcodec_ctx *fh_to_ctx(struct v4l2_fh *fh)
 	return container_of(fh, struct mtk_vcodec_ctx, fh);
 }
 
+static inline struct mtk_vcodec_ctx *file_to_ctx(struct file *file)
+{
+	return fh_to_ctx(file_to_v4l2_fh(file));
+}
+
 static inline struct mtk_vcodec_ctx *ctrl_to_ctx(struct v4l2_ctrl *ctrl)
 {
 	return container_of(ctrl->handler, struct mtk_vcodec_ctx, ctrl_hdl);
