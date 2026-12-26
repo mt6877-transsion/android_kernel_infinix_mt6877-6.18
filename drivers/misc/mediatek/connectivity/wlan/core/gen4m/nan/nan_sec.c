@@ -662,24 +662,24 @@ nan_sec_wpa_eapol_key_mic(const u8 *key, size_t key_len, u32 cipher,
 	DBGLOG(NAN, VOC, "cipher:%d\n", cipher);
 
 	if (cipher == NAN_CIPHER_SUITE_ID_NCS_SK_GCM_256) {
-		if (hmac_sha384(key, key_len, buf, len, hash)) {
-			DBGLOG(NAN, INFO, "ERROR! hmac_sha384() failed");
+		if (wpa_hmac_sha384(key, key_len, buf, len, hash)) {
+			DBGLOG(NAN, INFO, "ERROR! wpa_hmac_sha384() failed");
 			return WLAN_STATUS_FAILURE;
 		}
 		os_memcpy(mic, hash, NCS_SK_256_MIC_LEN);
 
-		DBGLOG(NAN, INFO, "hmac_sha384() Result MIC:\n");
+		DBGLOG(NAN, INFO, "wpa_hmac_sha384() Result MIC:\n");
 		if (au2DebugModule[DBG_NAN_IDX] & DBG_CLASS_INFO)
 			dumpMemory8(mic, NCS_SK_256_MIC_LEN);
 	} else {
 		/* NAN_CIPHER_SUITE_ID_NCS_SK_CCM_128 */
-		if (hmac_sha256(key, key_len, buf, len, hash)) {
-			DBGLOG(NAN, INFO, "ERROR! hmac_sha256() failed");
+		if (wpa_hmac_sha256(key, key_len, buf, len, hash)) {
+			DBGLOG(NAN, INFO, "ERROR! wpa_hmac_sha256() failed");
 			return WLAN_STATUS_FAILURE;
 		}
 		os_memcpy(mic, hash, NCS_SK_128_MIC_LEN);
 
-		DBGLOG(NAN, INFO, "hmac_sha256() Result MIC:\n");
+		DBGLOG(NAN, INFO, "wpa_hmac_sha256() Result MIC:\n");
 		if (au2DebugModule[DBG_NAN_IDX] & DBG_CLASS_INFO)
 			dumpMemory8(mic, NCS_SK_128_MIC_LEN);
 	}
