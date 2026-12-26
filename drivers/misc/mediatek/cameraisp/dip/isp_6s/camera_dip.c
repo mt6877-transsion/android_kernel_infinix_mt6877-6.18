@@ -7578,7 +7578,7 @@ EXIT:
 /**************************************************************
  * Called when the device is being detached from the driver
  **************************************************************/
-static signed void DIP_remove(struct platform_device *pDev)
+static void DIP_remove(struct platform_device *pDev)
 {
 	/*    struct resource *pRes;*/
 	signed int IrqNum;
