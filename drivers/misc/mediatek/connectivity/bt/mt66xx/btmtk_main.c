@@ -3716,7 +3716,6 @@ int btmtk_allocate_hci_device(struct btmtk_dev *bdev, int hci_bus_type)
 	hci_set_drvdata(hdev, bdev);
 
 	/* HCI_PRIMARY = 0x00 */
-	hdev->dev_type = 0x00;
 
 	bdev->hdev = hdev;
 
