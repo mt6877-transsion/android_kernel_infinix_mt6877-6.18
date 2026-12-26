@@ -572,7 +572,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 	},
 	{
 		.name = "Playback_12",
@@ -584,7 +584,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 	},
 	{
 		.name = "Playback_2",
@@ -596,7 +596,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 	},
 	{
 		.name = "Playback_3",
@@ -608,7 +608,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 	},
 	{
 		.name = "Playback_4",
@@ -620,7 +620,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 	},
 	{
 		.name = "Playback_5",
@@ -632,7 +632,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 	},
 	{
 		.name = "Playback_6",
@@ -644,7 +644,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 	},
 	{
 		.name = "Playback_7",
@@ -656,7 +656,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 	},
 	{
 		.name = "Playback_8",
@@ -668,7 +668,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 	},
 	{
 		.name = "Playback_9",
@@ -680,7 +680,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 	},
 	// 10
 	{
@@ -693,7 +693,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 	},
 	{
 		.name = "Capture_2",
@@ -705,7 +705,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 	},
 	{
 		.name = "Capture_3",
@@ -717,7 +717,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 	},
 	{
 		.name = "Capture_4",
@@ -729,7 +729,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 	},
 	{
 		.name = "Capture_5",
@@ -741,7 +741,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 	},
 	{
 		.name = "Capture_6",
@@ -753,7 +753,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 	},
 	{
 		.name = "Capture_7",
@@ -765,7 +765,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 	},
 	{
 		.name = "Capture_8",
@@ -777,7 +777,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 	},
 	{
 		.name = "Capture_Mono_1",
@@ -789,7 +789,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 	},
 	{
 		.name = "Capture_Mono_2",
@@ -801,7 +801,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 	},
 	// 20
 	{
@@ -814,7 +814,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 	},
 
 	{
@@ -827,8 +827,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -841,8 +839,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -855,8 +851,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -869,8 +863,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -883,8 +875,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -897,7 +887,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -910,8 +900,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -924,8 +912,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	/* Back End DAI links */
@@ -938,8 +924,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 
 		.num_codecs = 1,
 		.no_pcm = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 		.init = mt6877_mt6359_init,
 	},
@@ -953,8 +937,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 
 		.num_codecs = 1,
 		.no_pcm = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -964,7 +946,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.codecs = (struct snd_soc_dai_link_component[]) { { .name = "snd-soc-dummy", .dai_name = "snd-soc-dummy-dai" } },
 		.num_codecs = 1,
 		.no_pcm = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -974,7 +956,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.codecs = (struct snd_soc_dai_link_component[]) { { .name = "snd-soc-dummy", .dai_name = "snd-soc-dummy-dai" } },
 		.num_codecs = 1,
 		.no_pcm = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -982,7 +964,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.cpus = (struct snd_soc_dai_link_component[]) { { .dai_name = "I2S3" } },
 		.num_cpus = 1,
 		.no_pcm = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 		.ignore_suspend = 1,
 		.be_hw_params_fixup = mt6877_i2s_hw_params_fixup,
 	},
@@ -992,7 +974,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.cpus = (struct snd_soc_dai_link_component[]) { { .dai_name = "I2S0" } },
 		.num_cpus = 1,
 		.no_pcm = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 		.ignore_suspend = 1,
 		.be_hw_params_fixup = mt6877_i2s_hw_params_fixup,
 	},
@@ -1006,7 +988,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.num_codecs = 1,
 
 		.no_pcm = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 		.ignore_suspend = 1,
 		.be_hw_params_fixup = mt6877_i2s_hw_params_fixup,
 	},
@@ -1020,7 +1002,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.num_codecs = 1,
 
 		.no_pcm = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 		.ignore_suspend = 1,
 		.be_hw_params_fixup = mt6877_i2s_hw_params_fixup,
 	},
@@ -1035,7 +1017,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.num_codecs = 1,
 
 		.no_pcm = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 		.ignore_suspend = 1,
 		.be_hw_params_fixup = mt6877_i2s_hw_params_fixup,
 	},
@@ -1049,7 +1031,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.num_codecs = 1,
 
 		.no_pcm = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 		.ignore_suspend = 1,
 		.be_hw_params_fixup = mt6877_i2s_hw_params_fixup,
 	},
@@ -1063,7 +1045,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.num_codecs = 1,
 
 		.no_pcm = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 		.ignore_suspend = 1,
 		.be_hw_params_fixup = mt6877_i2s_hw_params_fixup,
 	},
@@ -1077,7 +1059,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.num_codecs = 1,
 
 		.no_pcm = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 		.ignore_suspend = 1,
 		.be_hw_params_fixup = mt6877_i2s_hw_params_fixup,
 	},
@@ -1091,7 +1073,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.num_codecs = 1,
 
 		.no_pcm = 1,
-		.dpcm_playback = 1,
+		.playback_only = 1,
 		.ignore_suspend = 1,
 		.be_hw_params_fixup = mt6877_i2s_hw_params_fixup,
 	},
@@ -1102,8 +1084,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.codecs = (struct snd_soc_dai_link_component[]) { { .name = "snd-soc-dummy", .dai_name = "snd-soc-dummy-dai" } },
 		.num_codecs = 1,
 		.no_pcm = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -1113,8 +1093,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.codecs = (struct snd_soc_dai_link_component[]) { { .name = "snd-soc-dummy", .dai_name = "snd-soc-dummy-dai" } },
 		.num_codecs = 1,
 		.no_pcm = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -1124,8 +1102,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.codecs = (struct snd_soc_dai_link_component[]) { { .name = "snd-soc-dummy", .dai_name = "snd-soc-dummy-dai" } },
 		.num_codecs = 1,
 		.no_pcm = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -1135,8 +1111,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.codecs = (struct snd_soc_dai_link_component[]) { { .name = "snd-soc-dummy", .dai_name = "snd-soc-dummy-dai" } },
 		.num_codecs = 1,
 		.no_pcm = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -1146,7 +1120,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.codecs = (struct snd_soc_dai_link_component[]) { { .name = "snd-soc-dummy", .dai_name = "snd-soc-dummy-dai" } },
 		.num_codecs = 1,
 		.no_pcm = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -1156,8 +1130,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.codecs = (struct snd_soc_dai_link_component[]) { { .name = "snd-soc-dummy", .dai_name = "snd-soc-dummy-dai" } },
 		.num_codecs = 1,
 		.no_pcm = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -1167,8 +1139,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.codecs = (struct snd_soc_dai_link_component[]) { { .name = "snd-soc-dummy", .dai_name = "snd-soc-dummy-dai" } },
 		.num_codecs = 1,
 		.no_pcm = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	/* dummy BE for ul memif to record from dl memif */
@@ -1182,7 +1152,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.num_codecs = 1,
 
 		.no_pcm = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -1195,7 +1165,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.num_codecs = 1,
 
 		.no_pcm = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -1208,7 +1178,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.num_codecs = 1,
 
 		.no_pcm = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -1221,7 +1191,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.num_codecs = 1,
 
 		.no_pcm = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -1234,7 +1204,7 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_capture = 1,
+		.capture_only = 1,
 		.ignore_suspend = 1,
 	},
 	{
@@ -1247,8 +1217,6 @@ static struct snd_soc_dai_link mt6877_mt6359_dai_links[] = {
 		.trigger = {SND_SOC_DPCM_TRIGGER_PRE,
 			    SND_SOC_DPCM_TRIGGER_PRE},
 		.dynamic = 1,
-		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.ignore_suspend = 1,
 	},
 	/* BTCVSD */
