@@ -1369,7 +1369,7 @@ static void mtk_dsi_rxtx_control(struct mtk_dsi *dsi)
 	&& !defined(CONFIG_MACH_MT6893) && !defined(CONFIG_MACH_MT6853) \
 	&& !defined(CONFIG_MACH_MT6833) && !defined(CONFIG_MACH_MT6877) \
 	&& !defined(CONFIG_MACH_MT6781)
-	tmp_reg |= (dsi->mode_flags & MIPI_DSI_MODE_EOT_PACKET) >> 3;
+	tmp_reg |= (dsi->mode_flags & MIPI_DSI_MODE_NO_EOT_PACKET) >> 3;
 #endif
 
 /* enable ext te for 6382 dsi te gce event */
