@@ -247,8 +247,7 @@ static inline void mt6360_config_of_node(struct device *dev, const char *name)
 	}
 }
 
-static int mt6360_pmu_i2c_probe(struct i2c_client *client,
-				const struct i2c_device_id *id)
+static int mt6360_pmu_i2c_probe(struct i2c_client *client)
 {
 	struct mt6360_pmu_platform_data *pdata = dev_get_platdata(&client->dev);
 	struct mt6360_pmu_info *mpi = NULL;
@@ -332,7 +331,7 @@ out_regmap:
 	return ret;
 }
 
-static int mt6360_pmu_i2c_remove(struct i2c_client *client)
+static void mt6360_pmu_i2c_remove(struct i2c_client *client)
 {
 	struct mt6360_pmu_info *mpi = i2c_get_clientdata(client);
 
@@ -343,7 +342,6 @@ static int mt6360_pmu_i2c_remove(struct i2c_client *client)
 	mt6360_pmu_regmap_unregister(mpi);
 	pm_runtime_set_suspended(mpi->dev);
 	mutex_destroy(&mpi->io_lock);
-	return 0;
 }
 
 static int __maybe_unused mt6360_pmu_i2c_suspend(struct device *dev)

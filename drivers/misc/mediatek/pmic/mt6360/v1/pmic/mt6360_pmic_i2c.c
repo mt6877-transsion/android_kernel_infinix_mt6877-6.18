@@ -784,8 +784,7 @@ out:
 	return ret;
 }
 
-static int mt6360_pmic_i2c_probe(struct i2c_client *client,
-				 const struct i2c_device_id *id)
+static int mt6360_pmic_i2c_probe(struct i2c_client *client)
 {
 	struct mt6360_pmic_platform_data *pdata =
 					dev_get_platdata(&client->dev);
@@ -844,7 +843,7 @@ static int mt6360_pmic_i2c_probe(struct i2c_client *client,
 	}
 #if defined(CONFIG_MTK_CHARGER)
 	/* get charger device for dvfs in FPWM mode */
-	mpi->chg_dev = get_charger_by_name("pmic");
+	mpi->chg_dev = get_charger_by_name("primary_chg");
 	if (!mpi->chg_dev) {
 		dev_err(&client->dev, "%s: get charger device fail\n",
 			__func__);
@@ -898,7 +897,7 @@ out_regmap:
 	return ret;
 }
 
-static int mt6360_pmic_i2c_remove(struct i2c_client *client)
+static void mt6360_pmic_i2c_remove(struct i2c_client *client)
 {
 	struct mt6360_pmic_info *mpi = i2c_get_clientdata(client);
 
@@ -906,7 +905,6 @@ static int mt6360_pmic_i2c_remove(struct i2c_client *client)
 	/* To-do: regulator unregister */
 	mt6360_pmic_regmap_unregister(mpi);
 	mutex_destroy(&mpi->io_lock);
-	return 0;
 }
 
 static int mt6360_pmic_enable_poweroff_sequence(struct mt6360_pmic_info *mpi,

@@ -21,6 +21,7 @@
 #include "../inc/mt6360_pmu_adc.h"
 
 struct mt6360_pmu_adc_info {
+	struct iio_dev *indio_dev;
 	struct device *dev;
 	struct mt6360_pmu_info *mpi;
 	struct task_struct *scan_task;
@@ -286,7 +287,7 @@ static void mt6360_pmu_adc_irq_register(struct platform_device *pdev)
 static int mt6360_adc_scan_task_threadfn(void *data)
 {
 	struct mt6360_pmu_adc_info *mpai = data;
-	struct iio_dev *indio_dev = iio_priv_to_dev(mpai);
+	struct iio_dev *indio_dev = mpai->indio_dev;
 	int channel_vals[MAX_CHANNEL];
 	int i, bit, var = 0;
 	int ret;
@@ -309,13 +310,8 @@ static int mt6360_adc_scan_task_threadfn(void *data)
 		}
 		if (kthread_should_stop())
 			break;
-#if 1 /* (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 8, 0)) */
 		iio_push_to_buffers_with_timestamp(indio_dev, channel_vals,
 						   iio_get_time_ns(indio_dev));
-#else
-		iio_push_to_buffers_with_timestamp(indio_dev, channel_vals,
-						   iio_get_time_ns());
-#endif
 	}
 	dev_dbg(mpai->dev, "%s --\n", __func__);
 	return 0;
@@ -359,7 +355,6 @@ static const struct iio_buffer_setup_ops mt6360_adc_iio_setup_ops = {
 static int mt6360_adc_iio_device_register(struct iio_dev *indio_dev)
 {
 	struct mt6360_pmu_adc_info *mpai = iio_priv(indio_dev);
-	struct iio_buffer *buffer = NULL;
 	int ret;
 
 	dev_dbg(mpai->dev, "%s ++\n", __func__);
@@ -369,12 +364,11 @@ static int mt6360_adc_iio_device_register(struct iio_dev *indio_dev)
 	indio_dev->info = &mt6360_adc_iio_info;
 	indio_dev->channels = mt6360_adc_channels;
 	indio_dev->num_channels = ARRAY_SIZE(mt6360_adc_channels);
-	indio_dev->modes = INDIO_DIRECT_MODE | INDIO_BUFFER_SOFTWARE;
-	indio_dev->setup_ops = &mt6360_adc_iio_setup_ops;
-	buffer = devm_iio_kfifo_allocate(mpai->dev);
-	if (!buffer)
-		return -ENOMEM;
-	iio_device_attach_buffer(indio_dev, buffer);
+	indio_dev->modes = INDIO_DIRECT_MODE;
+	ret = devm_iio_kfifo_buffer_setup(mpai->dev, indio_dev,
+					  &mt6360_adc_iio_setup_ops);
+	if (ret < 0)
+		return ret;
 	ret = devm_iio_device_register(mpai->dev, indio_dev);
 	if (ret < 0) {
 		dev_err(mpai->dev, "iio device  register fail\n");
@@ -462,6 +456,7 @@ static int mt6360_pmu_adc_probe(struct platform_device *pdev)
 	if (!indio_dev)
 		return -ENOMEM;
 	mpai = iio_priv(indio_dev);
+	mpai->indio_dev = indio_dev;
 	mpai->dev = &pdev->dev;
 	mpai->mpi = dev_get_drvdata(pdev->dev.parent);
 	init_completion(&mpai->adc_complete);

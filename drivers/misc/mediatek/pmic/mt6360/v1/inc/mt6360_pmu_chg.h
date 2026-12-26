@@ -74,7 +74,6 @@ struct mt6360_chg_platform_data {
 #define MT6360_MASK_IEOC	(0xF0)
 #define MT6360_SHFT_IEOC	(4)
 #define MT6360_IEOC_MAXVAL	(0x0F)
-#define MT6360_MASK_EOC_EN	BIT(3)
 
 /* MT6360_PMU_CHG_AICC_RESULT : 0x21 */
 #define MT6360_MASK_RG_AICC_RESULT	(0xFC)
@@ -84,9 +83,6 @@ struct mt6360_chg_platform_data {
 #define MT6360_MASK_OTG_OC	(0x07)
 #define MT6360_SHFT_OTG_OC	(0)
 #define MT6360_OTG_OC_MAXVAL	(0x07)
-
-/* MT6360_PMU_CHG_CTRL11 : 0x1B */
-#define MT6360_MASK_VRECH	(0x03)
 
 /* MT6360_PMU_CHG_CTRL12 : 0x1C */
 #define MT6360_MASK_TMR_EN	BIT(1)
@@ -137,6 +133,9 @@ struct mt6360_chg_platform_data {
 #define MT6360_MASK_EOC_RST	BIT(7)
 #define MT6360_MASK_DISCHG	BIT(2)
 #define MT6360_SHFT_DISCHG	(2)
+
+/* MT6360_PMU_CHG_HIDDEN_CTRL22 : 0x45 */
+#define MT6360_MASK_BATOVP_LVL (0x60)
 
 /* MT6360_PMU_CHG_STAT : 0x4A */
 #define MT6360_MASK_CHG_STAT	(0xC0)

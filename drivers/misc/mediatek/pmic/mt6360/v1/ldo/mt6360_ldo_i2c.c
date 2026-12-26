@@ -489,7 +489,7 @@ static const struct regulator_ops mt6360_ldo_regulator_ops = {
 	.get_mode = mt6360_ldo_get_mode,
 };
 
-static const struct regulator_linear_range ldo_volt_ranges1[] = {
+static const struct linear_range ldo_volt_ranges1[] = {
 	REGULATOR_LINEAR_RANGE(1200000, 0x00, 0x09, 10000),
 	REGULATOR_LINEAR_RANGE(1300000, 0x0a, 0x10, 0),
 	REGULATOR_LINEAR_RANGE(1310000, 0x11, 0x19, 10000),
@@ -524,7 +524,7 @@ static const struct regulator_linear_range ldo_volt_ranges1[] = {
 	REGULATOR_LINEAR_RANGE(3600000, 0xfa, 0xff, 0),
 };
 
-static const struct regulator_linear_range ldo_volt_ranges2[] = {
+static const struct linear_range ldo_volt_ranges2[] = {
 	REGULATOR_LINEAR_RANGE(2700000, 0x00, 0x09, 10000),
 	REGULATOR_LINEAR_RANGE(2800000, 0x0a, 0x10, 0),
 	REGULATOR_LINEAR_RANGE(2810000, 0x11, 0x19, 10000),
@@ -692,8 +692,7 @@ static inline void mt6360_config_of_node(struct device *dev, const char *name)
 	}
 }
 
-static int mt6360_ldo_i2c_probe(struct i2c_client *client,
-				const struct i2c_device_id *id)
+static int mt6360_ldo_i2c_probe(struct i2c_client *client)
 {
 	struct mt6360_ldo_platform_data *pdata = dev_get_platdata(&client->dev);
 	struct mt6360_ldo_info *mli = NULL;
@@ -780,7 +779,7 @@ out_regmap:
 	return ret;
 }
 
-static int mt6360_ldo_i2c_remove(struct i2c_client *client)
+static void mt6360_ldo_i2c_remove(struct i2c_client *client)
 {
 	struct mt6360_ldo_info *mli = i2c_get_clientdata(client);
 
@@ -788,7 +787,6 @@ static int mt6360_ldo_i2c_remove(struct i2c_client *client)
 	/* To-do: regulator unregister */
 	mt6360_ldo_regmap_unregister(mli);
 	mutex_destroy(&mli->io_lock);
-	return 0;
 }
 
 static int __maybe_unused mt6360_ldo_i2c_suspend(struct device *dev)
