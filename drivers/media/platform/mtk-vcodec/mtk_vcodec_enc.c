@@ -1730,7 +1730,7 @@ static int vb2ops_venc_buf_prepare(struct vb2_buffer *vb)
 			if (IS_ERR(buf_att))
 				return PTR_ERR(buf_att);
 			/* This temporary mapping is synchronized explicitly below. */
-			if (IS_REACHABLE(CONFIG_DMABUF_HEAPS_SYSTEM) &&
+			if (IS_ENABLED(CONFIG_DMABUF_HEAPS_MTK_MM) &&
 			    mtk_dma_heap_is_system_heap(buf_att->dmabuf))
 				buf_att->dma_map_attrs |= DMA_ATTR_SKIP_CPU_SYNC;
 			sgt = dma_buf_map_attachment_unlocked(buf_att, DMA_TO_DEVICE);
@@ -1789,7 +1789,7 @@ static void vb2ops_venc_buf_finish(struct vb2_buffer *vb)
 				return;
 			}
 			/* This temporary mapping is synchronized explicitly below. */
-			if (IS_REACHABLE(CONFIG_DMABUF_HEAPS_SYSTEM) &&
+			if (IS_ENABLED(CONFIG_DMABUF_HEAPS_MTK_MM) &&
 			    mtk_dma_heap_is_system_heap(buf_att->dmabuf))
 				buf_att->dma_map_attrs |= DMA_ATTR_SKIP_CPU_SYNC;
 			sgt = dma_buf_map_attachment_unlocked(buf_att, DMA_FROM_DEVICE);

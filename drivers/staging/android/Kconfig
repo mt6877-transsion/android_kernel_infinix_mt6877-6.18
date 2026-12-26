@@ -14,7 +14,7 @@ config MTK_ION_COMPAT
 	bool "MediaTek legacy ION DMA-BUF import compatibility"
 	depends on 64BIT
 	depends on DMA_SHARED_BUFFER
-	depends on DMABUF_HEAPS_SYSTEM=y
+	depends on DMABUF_HEAPS_MTK_MM
 	depends on IOMMU_API
 	depends on MTK_IOMMU
 	depends on !MTK_PSEUDO_M4U

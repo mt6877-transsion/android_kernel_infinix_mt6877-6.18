@@ -5,6 +5,15 @@ config DMABUF_HEAPS_SYSTEM
 	  Choose this option to enable the system dmabuf heap. The system heap
 	  is backed by pages from the buddy allocator. If in doubt, say Y.
 
+config DMABUF_HEAPS_MTK_MM
+	bool "MediaTek multimedia DMA-BUF heap"
+	depends on DMABUF_HEAPS && ARM64 && IOMMU_DMA
+	help
+	  Choose this option to enable the "mtk_mm" and "mtk_mm-uncached"
+	  heaps. They are backed by the buddy allocator and keep one IOVA per
+	  multimedia IOMMU domain until the buffer is released, which the
+	  MediaTek camera, video codec and MDP drivers rely on.
+
 config DMABUF_HEAPS_CMA
 	tristate "DMA-BUF CMA Heap"
 	depends on DMABUF_HEAPS && DMA_CMA

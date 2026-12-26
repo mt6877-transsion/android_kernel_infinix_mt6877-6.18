@@ -379,7 +379,7 @@ void vcu_io_buffer_cache_sync(struct device *dev,
 		return;
 	}
 	/* This temporary mapping is synchronized explicitly below. */
-	if (IS_REACHABLE(CONFIG_DMABUF_HEAPS_SYSTEM) &&
+	if (IS_ENABLED(CONFIG_DMABUF_HEAPS_MTK_MM) &&
 	    mtk_dma_heap_is_system_heap(buf_att->dmabuf))
 		buf_att->dma_map_attrs |= DMA_ATTR_SKIP_CPU_SYNC;
 	sgt = dma_buf_map_attachment_unlocked(buf_att, op);
