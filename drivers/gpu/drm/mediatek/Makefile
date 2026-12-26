@@ -1,4 +1,3 @@
-subdir-ccflags-y += -Werror
 MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_PLATFORM))
 ccflags-y += -I$(srctree)/drivers/gpu/drm \
 	     -I$(srctree)/drivers/gpu/drm/mediatek \

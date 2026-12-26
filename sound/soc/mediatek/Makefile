@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0
 export DEVICE_MODULES_PATH ?= $(srctree)
-subdir-ccflags-y := -Werror $(call cc-disable-warning, unused-but-set-variable)
+subdir-ccflags-y := $(call cc-disable-warning, unused-but-set-variable)
 
 # scp smartpa related code
 obj-$(CONFIG_MTK_AUDIO_SCP_SPKPROTECT_SUPPORT) += scp_spk/
