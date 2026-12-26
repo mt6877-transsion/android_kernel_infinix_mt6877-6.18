@@ -1,0 +1,418 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Copyright (c) 2021 MediaTek Inc.
+ */
+
+&pio {
+	gpio_otg: otg_init {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO180__FUNC_GPIO180>;
+			slew-rate = <1>;
+		};
+	};
+
+	gpio_otg_low: otg_low {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO180__FUNC_GPIO180>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	gpio_otg_high: otg_high {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO180__FUNC_GPIO180>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	gpio_meta: meta_init {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO181__FUNC_GPIO181>;
+			slew-rate = <1>;
+		};
+	};
+
+	gpio_meta_low: meta_low {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO181__FUNC_GPIO181>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	gpio_meta_high: meta_high {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO181__FUNC_GPIO181>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+};
+
+&odm {
+	tran_battery: tran_battery {
+		compatible = "tran,chg_fun";
+		pinctrl-names = "otg_gpio_init",
+			"otg_gpio_low",
+			"otg_gpio_high",
+			"meta_gpio_init",
+			"meta_gpio_low",
+			"meta_gpio_high";
+		pinctrl-0 = <&gpio_otg>;
+		pinctrl-1 = <&gpio_otg_low>;
+		pinctrl-2 = <&gpio_otg_high>;
+		pinctrl-3 = <&gpio_meta>;
+		pinctrl-4 = <&gpio_meta_low>;
+		pinctrl-5 = <&gpio_meta_high>;
+		enable_pcb_tml;
+		pcb_temp_step_one = <42000>;
+		pcb_cur_step_one = <500>;
+		pcb_temp_step_two = <44000>;
+		pcb_cur_step_two = <500>;
+		pcb_min_chg_cur = <1000000>;
+		jeita_below_t0_chg_cur = <0>;
+		jeita_t0_to_t1_chg_cur = <1000000>;
+		jeita_t2_to_t3_chg_cur = <2000000>;
+		jeita_t3_to_t4_chg_cur = <2000000>;
+		jeita_above_t4_chg_cur = <0>;
+		jeita_below_t0_input_cur = <1500000>;
+		jeita_t0_to_t1_input_cur = <1500000>;
+		jeita_t2_to_t3_input_cur = <2100000>;
+		jeita_t3_to_t4_input_cur = <2100000>;
+		jeita_above_t4_input_cur = <1000000>;
+	};
+
+	tran_battery_aging: tran_battery_aging {
+		compatible = "tran,chg_aging";
+		battery_aging_module0 = <0>;
+		battery_aging_module1 = <0>;
+		battery_aging_module2 = <0>;
+		battery_aging_module3 = <0>;
+	};
+
+	pca_pps_ta {
+		compatible = "richtek,pca_pps_ta";
+		status = "okay";
+	};
+
+	pd_adapter: pd_adapter {
+		compatible = "mediatek,pd_adapter";
+		adapter_name = "pd_adapter";
+	};
+
+	usb_switch: usb_switch {
+		compatible = "tran,usb_switch";
+		switch_built_in_ic;
+		status = "okay";
+	};
+
+	pca_rfc_ta {
+		compatible = "richtek,pca_rfc_ta";
+		status = "okay";
+		adapter_name = "rfc_adapter";
+		vta_step = <20>;
+		ita_step = <30>;
+		ita_gap_per_vstep = <20>;
+		ita_gap_cv_mode = <200>;
+		pwr_lmt;
+		support_meas_cap;
+		support_status;
+	};
+};
+
+&i2c11 {
+	clock-frequency = <100000>;
+
+	rfc_ta@1b {
+		compatible = "richtek,rfc_ta";
+		reg = <0x1b>;
+		status = "okay";
+	};
+};
+
+&charger {
+	compatible = "mediatek,charger";
+	algorithm_name = "SwitchCharging";
+	enable_sw_jeita;
+	enable_pe_plus;
+	enable_pe_2;
+	enable_hvdcp20;
+	enable_tc30;
+	enable_pe_5;
+	enable_type_c;
+	power_path_support;
+	enable_ir_comp;
+	r_bat_comp = <30>;
+	v_comp_max = <40000>;
+	disable_pd_dual;
+	multi_battery_cv;
+	battery_cv = <4450000 4450000 4450000 4450000>;
+	max_charger_voltage = <6500000>;
+	min_charger_voltage = <4600000>;
+	min_charger_voltage_1 = <4400000>;
+	min_charger_voltage_2 = <4200000>;
+	max_dmivr_charger_current = <1400000>;
+	usb_charger_current_suspend = <0>;
+	usb_charger_current_unconfigured = <70000>;
+	usb_charger_current_configured = <500000>;
+	usb_charger_current = <500000>;
+	ac_charger_current = <2200000>;
+	ac_charger_input_current = <2000000>;
+	non_std_ac_charger_current = <1200000>;
+	charging_host_charger_current = <1500000>;
+	apple_1_0a_charger_current = <650000>;
+	apple_2_1a_charger_current = <800000>;
+	ta_ac_charger_current = <3000000>;
+	jeita_temp_above_t4_cv = <4150000 4150000 4150000 4150000>;
+	jeita_temp_t3_to_t4_cv = <4150000 4150000 4150000 4150000>;
+	jeita_temp_t2_to_t3_cv = <4450000 4450000 4450000 4450000>;
+	jeita_temp_t1_to_t2_cv = <4450000 4450000 4450000 4450000>;
+	jeita_temp_t0_to_t1_cv = <4450000 4450000 4450000 4450000>;
+	jeita_temp_below_t0_cv = <4450000 4450000 4450000 4450000>;
+	temp_t4_thres = <55>;
+	temp_t4_thres_minus_x_degree = <51>;
+	temp_t3_thres = <45>;
+	temp_t3_thres_minus_x_degree = <44>;
+	temp_t2_thres = <15>;
+	temp_t2_thres_plus_x_degree = <16>;
+	temp_t1_thres = <1>;
+	temp_t1_thres_plus_x_degree = <1>;
+	temp_t0_thres = <1>;
+	temp_t0_thres_plus_x_degree = <1>;
+	temp_neg_10_thres = <2>;
+	enable_min_charge_temp;
+	min_charge_temp = <0>;
+	min_charge_temp_plus_x_degree = <1>;
+	max_charge_temp = <53>;
+	max_charge_temp_minus_x_degree = <52>;
+	ta_9v_support;
+	pe_ichg_level_threshold = <1000000>;
+	ta_ac_12v_input_current = <3200000>;
+	ta_ac_9v_input_current = <2100000>;
+	ta_ac_7v_input_current = <2400000>;
+	pe20_ichg_level_threshold = <1000000>;
+	ta_start_battery_soc = <0>;
+	ta_stop_battery_soc = <90>;
+	high_temp_to_leave_pe40 = <46>;
+	high_temp_to_enter_pe40 = <39>;
+	low_temp_to_leave_pe40 = <10>;
+	low_temp_to_enter_pe40 = <16>;
+	pe40_single_charger_input_current = <3000000>;
+	pe40_single_charger_current = <3000000>;
+	pe40_dual_charger_input_current = <3000000>;
+	pe40_dual_charger_chg1_current = <2000000>;
+	pe40_dual_charger_chg2_current = <2000000>;
+	pe40_stop_battery_soc = <80>;
+	pe40_r_cable_1a_lower = <518>;
+	pe40_r_cable_2a_lower = <383>;
+	pe40_r_cable_3a_lower = <245>;
+	chg1_ta_ac_charger_current = <1500000>;
+	chg2_ta_ac_charger_current = <1500000>;
+	slave_mivr_diff = <100000>;
+	dual_polling_ieoc = <450000>;
+	cable_imp_threshold = <699>;
+	vbat_cable_imp_threshold = <3900000>;
+	bif_threshold1 = <4250000>;
+	bif_threshold2 = <4300000>;
+	bif_cv_under_threshold2 = <4450000>;
+	pd_vbus_low_bound = <5000000>;
+	pd_vbus_upper_bound = <9000000>;
+	pd_ichg_level_threshold = <1000000>;
+	pd_stop_battery_soc = <85>;
+	ibus_err = <14>;
+	vsys_watt = <5000000>;
+	max_charging_time = <72000>;
+	dv2_chg_cv = <4480000 4480000 4480000 4480000>;
+	dv2_chg_eoc = <650000>;
+	comp_ir = <50000>;
+	comp_iv = <128000>;
+};
+
+&lk_charger {
+	compatible = "mediatek,lk_charger";
+	enable_anime;
+	enable_pe_plus;
+	enable_pd20_reset;
+	power_path_support;
+	max_charger_voltage = <6500000>;
+	fast_charge_voltage = <2500000>;
+	usb_charger_current = <500000>;
+	ac_charger_current = <1500000>;
+	ac_charger_input_current = <1500000>;
+	non_std_ac_charger_current = <500000>;
+	charging_host_charger_current = <1500000>;
+	ta_ac_charger_current = <3000000>;
+	pd_charger_current = <500000>;
+	cur_threshold = <500000>;
+	temp_t4_threshold = <50>;
+	temp_t3_threshold = <45>;
+	temp_t2_threshold = <15>;
+	temp_t1_threshold = <0>;
+};
+
+&i2c11 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	hl7138_master@55 {
+		compatible = "richtek,hl7139";
+		status = "okay";
+		reg = <0x55>;
+		rm_name = "hl7139";
+		rm_slave_addr = [55];
+		hl7138,intr-gpios = <&pio 6 0>;
+
+		standalone {
+			chg_name = "primary_divider_chg";
+			vbatovp = <4550000>;
+			ibatocp = <7100000>;
+			vbusovp = <11000000>;
+			ibusocp = <4250000>;
+			vacovp = <11000000>;
+			wdt = <30000000>;
+			ibat_rsense = <1>;
+			gpp_conf = <0>;
+			protocol_i_masked;
+			vbat_reg_dis;
+			ibat_reg_dis;
+			iin_reg_dis;
+			track_ov_dis;
+			track_uv_dis;
+			vbatovp_dis;
+			ibatocp_dis;
+			ibusocp_dis;
+		};
+
+		master {
+			chg_name = "primary_divider_chg";
+			vbatovp = <4500000>;
+			ibatocp = <6100000>;
+			vbusovp = <11000000>;
+			ibusocp = <4250000>;
+			vacovp = <11000000>;
+			wdt = <30000000>;
+			ibat_rsense = <1>;
+			state_chg_i_masked = <0>;
+			reg_i_masked = <0>;
+			ts_temp_i_masked = <0>;
+			v_ok_i_masked = <0>;
+			cur_i_masked = <0>;
+			short_i_masked = <0>;
+			wdog_i_masked = <0>;
+			protocol_i_masked = <0>;
+			vbat_reg_dis;
+			ibat_reg_dis;
+			iin_reg_dis;
+			track_ov_dis;
+			track_uv_dis;
+			ibatocp_dis;
+			tsbusotp_dis;
+			tsbatotp_dis;
+			tsbusadc_dis;
+			tsbatadc_dis;
+		};
+	};
+};
+
+&odm {
+	mtk_pe50 {
+		polling_interval = <10000>;
+		ta_cv_ss_repeat_tmin = <25>;
+		vbat_cv = <4480>;
+		start_soc_min = <0>;
+		start_soc_max = <90>;
+		start_vbat_max = <4420>;
+		idvchg_term = <515>;
+		idvchg_step = <50>;
+		ita_level = <3000 2250 2000 1500>;
+		rcable_level = <300 350 450 600>;
+		ita_level_dual = <4000 3700 3400 3000>;
+		rcable_level_dual = <188 203 221 250>;
+		idvchg_ss_init = <1200>;
+		idvchg_ss_step = <250>;
+		idvchg_ss_step1 = <100>;
+		idvchg_ss_step2 = <50>;
+		idvchg_ss_step1_vbat = <4000>;
+		idvchg_ss_step2_vbat = <4200>;
+		idvchg_ss_vta_step1 = <200>;
+		idvchg_ss_vta_step2 = <200>;
+		ta_blanking = <400>;
+		swchg_aicr = <0>;
+		swchg_ichg = <1200>;
+		swchg_aicr_ss_init = <400>;
+		swchg_aicr_ss_step = <200>;
+		swchg_off_vbat = <4250>;
+		force_ta_cv_vbat = <4400>;
+		chg_time_max = <18000>;
+		tta_level_def = <0 0 0 0 25 70 80 90
+			 95>;
+		tta_curlmt = <0 0 0 0 0 300 600 900
+			 (-1)>;
+		tta_recovery_area = <3>;
+		tbat_level_def = <20 20 20 20 25 41 42 43
+			 45>;
+		tbat_curlmt = <(-1) (-1) (-1) 500 0 250 750 1250
+			 (-1)>;
+		tbat_recovery_area = <3>;
+		tdvchg_level_def = <0 0 0 5 25 70 75 80
+			 85>;
+		tdvchg_curlmt = <(-1) (-1) (-1) 300 0 300 600 900
+			 (-1)>;
+		tdvchg_recovery_area = <3>;
+		tswchg_level_def = <0 0 0 5 25 65 70 75
+			 80>;
+		tswchg_curlmt = <(-1) (-1) (-1) 200 0 200 300 400
+			 (-1)>;
+		tswchg_recovery_area = <3>;
+		ifod_threshold = <200>;
+		rsw_min = <20>;
+		ircmp_rbat = <5>;
+		ircmp_vclamp = <10>;
+		vta_cap_min = <6800>;
+		vta_cap_max = <10500>;
+		ita_cap_min = <1000>;
+		vbus_max_ovp = <11000>;
+		ibat_max = <7000>;
+		cv_reduce_step = <3>;
+		support_ta = "pca_ta_pps",
+			"pca_ta_rfc";
+		allow_not_check_ta_status;
+		rechg_ab_h = <41 (-1) (-1) (-1) (-1) (-1)>;
+		rechg_ab_l = <22 (-1) (-1) (-1) (-1) (-1)>;
+		dv2_ab_dev = <0 0 0 0 0 0>;
+		tpcb_level_def = <0 0 0 0 25 41 42 43
+			 90>;
+		tpcb_curlmt = <0 0 0 0 0 500 1000 1500
+			 (-1)>;
+		tusb_level_def = <0 0 0 0 25 65 70 80
+			 90>;
+		tusb_curlmt = <0 0 0 0 0 0 0 0
+			 (-1)>;
+		dv2_ffc_vbat = <4100 4480 4480 4480 4480>;
+		dv2_ffc_ibat = <3000 2250 2250 2250 2250>;
+		dv2_ffc_vbat_low = <4100 4480 4480 4480>;
+		dv2_ffc_ibat_low = <3000 2500 2500 2500>;
+		dv2_ffc_vbat_mid = <4480 4480 4480 4480>;
+		dv2_ffc_ibat_mid = <2250 2500 2500 2500>;
+		dv2_ffc_vbat_high = <4480 4480 4480 4480>;
+		dv2_ffc_ibat_high = <2250 2500 2500 2500>;
+		dv2_ffc_vbat_high_ext1 = <4480 4480 4480 4480>;
+		dv2_ffc_ibat_high_ext1 = <2250 2500 2500 2500>;
+		dv2_ffc_vbat_high_ext2 = <4480 4480 4480 4480>;
+		dv2_ffc_ibat_high_ext2 = <2250 2500 2500 2500>;
+		dv2_ffc_vbat_low_lt = <4100 4480 4480 4480>;
+		dv2_ffc_ibat_low_lt = <3000 2500 2500 2500>;
+		dv2_ffc_vbat_mid_lt = <4480 4480 4480 4480>;
+		dv2_ffc_ibat_mid_lt = <2250 2500 2500 2500>;
+		dv2_ffc_vbat_high_lt = <4480 4480 4480 4480>;
+		dv2_ffc_ibat_high_lt = <2250 2500 2500 2500>;
+		dv2_ffc_vbat_high_ext1_lt = <4480 4480 4480 4480>;
+		dv2_ffc_ibat_high_ext1_lt = <2250 2500 2500 2500>;
+		dv2_ffc_vbat_high_ext2_lt = <4480 4480 4480 4480>;
+		dv2_ffc_ibat_high_ext2_lt = <2250 2500 2500 2500>;
+		idvchg_pps_term = <1200>;
+		game_limit_ita = <1500>;
+	};
+};
