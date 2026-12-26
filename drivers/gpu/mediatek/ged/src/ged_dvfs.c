@@ -2107,11 +2107,6 @@ GED_ERROR ged_dvfs_probe_signal(int signo)
 {
 	int cache_pid = GED_NO_UM_SERVICE;
 	struct task_struct *t = NULL;
-	struct siginfo info;
-
-	info.si_signo = signo;
-	info.si_code = SI_QUEUE;
-	info.si_int = 1234;
 
 	if (cache_pid != g_probe_pid) {
 		if (g_probe_pid == GED_NO_UM_SERVICE)
