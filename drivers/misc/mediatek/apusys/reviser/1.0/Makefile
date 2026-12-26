@@ -15,7 +15,7 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/apusys/power/2.0/
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/apusys/power/2.0/$(PDIR)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/
 
-ccflags-y += -I$(srctree)/$(src)/../$(PDIR)
+ccflags-y += -I$(src)/../$(PDIR)
 ccflags-y += -I$(src)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/apusys/reviser/1.0
 

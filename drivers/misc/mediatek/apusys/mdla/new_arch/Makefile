@@ -54,7 +54,7 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/apusys/midware/1.1/
 
 
 
-ccflags-y += -I$(srctree)/$(src)
+ccflags-y += -I$(src)
 
 obj-y += mdla.o
 

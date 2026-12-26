@@ -14,9 +14,9 @@
 SAMPLE_VERSION = 1.0
 APUSYS_VERSION_POWER = 2.0
 
-ccflags-y += -I$(srctree)/$(src)/../power/$(APUSYS_VERSION_POWER)/
-ccflags-y += -I$(srctree)/$(src)/../power/$(APUSYS_VERSION_POWER)/$(MTK_PLATFORM)/
-ccflags-y += -I$(srctree)/$(src)/../include/
+ccflags-y += -I$(src)/../power/$(APUSYS_VERSION_POWER)/
+ccflags-y += -I$(src)/../power/$(APUSYS_VERSION_POWER)/$(MTK_PLATFORM)/
+ccflags-y += -I$(src)/../include/
 
 obj-y += sample.o
 

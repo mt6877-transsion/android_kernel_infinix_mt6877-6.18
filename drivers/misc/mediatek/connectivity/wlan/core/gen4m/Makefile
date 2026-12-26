@@ -6,7 +6,7 @@ LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
 TOP := $(srctree)/..
 endif
 KO_PATH := $(if $(filter /%,$(src)),,$(srctree)/)$(src)
-KO_CODE_PATH ?= $(srctree)/$(src)
+KO_CODE_PATH ?= $(src)
 
 ccflags-y :=
 CFG_DIR ?= $(KO_CODE_PATH)/configs
@@ -31,8 +31,8 @@ ifeq ($(CONFIG_MTK_COMBO_WIFI_HIF),)
 ifneq ($(src),)
 ifneq ($(srctree),)
 hif=pcie
-include $(srctree)/$(src)/Makefile.x86
-src:=$(srctree)/$(shell echo ${src})
+include $(src)/Makefile.x86
+src:=$(shell echo ${src})
 MTK_COMBO_CHIP=MT7961
 $(info Kbuild chip: $(MTK_COMBO_CHIP))
 $(info Kbuild hif : $(CONFIG_MTK_COMBO_WIFI_HIF))
