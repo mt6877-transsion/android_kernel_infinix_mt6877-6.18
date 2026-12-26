@@ -781,7 +781,7 @@ static int mtk_compr_send_query_tstamp(void)
 	return 0;
 }
 static int mtk_compr_offload_pointer(struct snd_compr_stream *stream,
-				     struct snd_compr_tstamp *tstamp)
+				     struct snd_compr_tstamp64 *tstamp)
 {
 	int ret = 0;
 	u64 pcm_compensate = 0;
@@ -1042,7 +1042,7 @@ static int mtk_compr_offload_trigger_component(
 static int mtk_compr_offload_pointer_component(
 	struct snd_soc_component *component,
 	struct snd_compr_stream *stream,
-	struct snd_compr_tstamp *tstamp)
+	struct snd_compr_tstamp64 *tstamp)
 {
 	return mtk_compr_offload_pointer(stream, tstamp);
 }
