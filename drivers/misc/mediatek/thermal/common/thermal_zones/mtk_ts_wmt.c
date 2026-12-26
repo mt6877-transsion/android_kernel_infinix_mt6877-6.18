@@ -438,32 +438,28 @@ static void heterogeneous_resource_allocator(int temp)
 	}
 }
 
-static unsigned long get_tx_bytes(unsigned long pre_tx_bytes)
+static unsigned long get_tx_bytes(void)
 {
 	struct net_device *dev;
 	struct net *net;
 	unsigned long tx_bytes = 0;
 
-	if (read_trylock(&dev_base_lock)) {
-		for_each_net(net) {
-			for_each_netdev(net, dev) {
-				if (!strncmp(dev->name, "wlan", 4) ||
-				    !strncmp(dev->name, "ap", 2) ||
-				    !strncmp(dev->name, "p2p", 3)) {
+	rcu_read_lock();
+	for_each_net_rcu(net) {
+		for_each_netdev_rcu(net, dev) {
+			if (!strncmp(dev->name, "wlan", 4) ||
+			    !strncmp(dev->name, "ap", 2) ||
+			    !strncmp(dev->name, "p2p", 3)) {
 
-					struct rtnl_link_stats64 temp;
-					const struct rtnl_link_stats64 *stats =
-							dev_get_stats(dev, &temp);
+				struct rtnl_link_stats64 temp;
+				const struct rtnl_link_stats64 *stats =
+						dev_get_stats(dev, &temp);
 
-					tx_bytes += stats->tx_bytes;
-				}
+				tx_bytes += stats->tx_bytes;
 			}
 		}
-		read_unlock(&dev_base_lock);
-	} else {
-		tx_bytes = pre_tx_bytes;
-		wmt_tm_dprintk("[%s] tx stats lock busy\n", __func__);
 	}
+	rcu_read_unlock();
 
 	return tx_bytes;
 }
@@ -485,7 +481,7 @@ static void wmt_cal_stats(struct timer_list *t)
 	cur_sec = cur_time.tv_sec;
 
 	if (pre_time != 0 && cur_sec > pre_time) {
-		unsigned long tx_bytes = get_tx_bytes(stats_info->pre_tx_bytes);
+		unsigned long tx_bytes = get_tx_bytes();
 
 		if (tx_bytes > stats_info->pre_tx_bytes) {
 
