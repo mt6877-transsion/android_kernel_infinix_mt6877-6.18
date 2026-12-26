@@ -2701,7 +2701,10 @@ void kalP2pIndicateChnlSwitchStarted(struct ADAPTER *prAdapter,
 	if (prP2PInfo->prWdev->iftype != NL80211_IFTYPE_AP)
 		goto queue_ctrl;
 
-#if (KERNEL_VERSION(6, 3, 0) <= CFG80211_VERSION_CODE)
+#if (KERNEL_VERSION(6, 9, 0) <= CFG80211_VERSION_CODE)
+	cfg80211_ch_switch_started_notify(prNetdevice, &chandef,
+				  ucLinkIdx, ucCsaCount, fgQuiet);
+#elif (KERNEL_VERSION(6, 3, 0) <= CFG80211_VERSION_CODE)
 	cfg80211_ch_switch_started_notify(prNetdevice, &chandef,
 				  ucLinkIdx, ucCsaCount, fgQuiet, 0);
 #elif (KERNEL_VERSION(6, 1, 0) <= CFG80211_VERSION_CODE) && \
@@ -2865,7 +2868,9 @@ void kalP2pIndicateChnlSwitch(struct ADAPTER *prAdapter,
 		chandef.center_freq2,
 		chandef.chan->dfs_state);
 
-#if (KERNEL_VERSION(6, 3, 0) <= CFG80211_VERSION_CODE)
+#if (KERNEL_VERSION(6, 9, 0) <= CFG80211_VERSION_CODE)
+	cfg80211_ch_switch_notify(prNetdevice, &chandef, linkIdx);
+#elif (KERNEL_VERSION(6, 3, 0) <= CFG80211_VERSION_CODE)
 	cfg80211_ch_switch_notify(prNetdevice, &chandef,
 		linkIdx, 0);
 #elif (CFG_ADVANCED_80211_MLO == 1)

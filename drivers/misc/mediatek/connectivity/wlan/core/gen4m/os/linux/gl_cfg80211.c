@@ -7015,7 +7015,8 @@ int mtk_uninit_ap_role(struct GLUE_INFO *prGlueInfo,
 int mtk_cfg_start_radar_detection(struct wiphy *wiphy,
 				  struct net_device *dev,
 				  struct cfg80211_chan_def *chandef,
-				  unsigned int cac_time_ms)
+				  unsigned int cac_time_ms,
+				  int link_id)
 {
 #if CFG_ENABLE_WIFI_DIRECT && CFG_ENABLE_WIFI_DIRECT_CFG_80211
 	struct GLUE_INFO *prGlueInfo = NULL;
@@ -9029,7 +9030,7 @@ int mtk_cfg_start_ap(struct wiphy *wiphy,
 
 int mtk_cfg_change_beacon(struct wiphy *wiphy,
 			  struct net_device *dev,
-			  struct cfg80211_beacon_data *info)
+			  struct cfg80211_ap_update *info)
 {
 	struct GLUE_INFO *prGlueInfo = NULL;
 
@@ -9046,7 +9047,7 @@ int mtk_cfg_change_beacon(struct wiphy *wiphy,
 		return -EFAULT;
 	}
 #endif
-	return mtk_p2p_cfg80211_change_beacon(wiphy, dev, info);
+	return mtk_p2p_cfg80211_change_beacon(wiphy, dev, &info->beacon);
 }
 
 #if (KERNEL_VERSION(5, 19, 2) <= CFG80211_VERSION_CODE) || \
@@ -9083,7 +9084,7 @@ int mtk_cfg_stop_ap(struct wiphy *wiphy, struct net_device *dev)
 }
 
 int mtk_cfg_set_wiphy_params(struct wiphy *wiphy,
-			     u32 changed)
+			     int radio_idx, u32 changed)
 {
 	struct GLUE_INFO *prGlueInfo = NULL;
 
@@ -9133,7 +9134,7 @@ int mtk_cfg_set_bitrate_mask(struct wiphy *wiphy,
 }
 
 int mtk_cfg_set_txpower(struct wiphy *wiphy,
-			struct wireless_dev *wdev,
+			struct wireless_dev *wdev, int radio_idx,
 			enum nl80211_tx_power_setting type, int mbm)
 {
 	struct GLUE_INFO *prGlueInfo = NULL;
@@ -9155,8 +9156,8 @@ int mtk_cfg_set_txpower(struct wiphy *wiphy,
 }
 
 int mtk_cfg_get_txpower(struct wiphy *wiphy,
-			struct wireless_dev *wdev,
-			int *dbm)
+			struct wireless_dev *wdev, int radio_idx,
+			unsigned int link_id, int *dbm)
 {
 	struct GLUE_INFO *prGlueInfo = NULL;
 
