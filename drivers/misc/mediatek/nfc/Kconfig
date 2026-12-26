@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config NFC_PN553_DEVICES
+	bool "NXP PN553/PN8xT NCI NFC controller"
+	depends on I2C=y
+	help
+	  Say Y here to enable the NXP PN553/PN8xT NFC controller on I2C.
+	  The driver provides /dev/pn553 for the NXP NFC HAL.

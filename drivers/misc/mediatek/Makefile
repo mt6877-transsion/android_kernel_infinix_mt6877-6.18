@@ -144,7 +144,6 @@ else
 obj-$(CONFIG_MTK_LENS)      += lens/
 endif
 obj-$(CONFIG_MTK_CAM_CAL)   += cam_cal/
-obj-$(CONFIG_NFC_CHIP_SUPPORT) += nfc/
 obj-$(CONFIG_MTK_M4U) += m4u/
 obj-$(CONFIG_MTK_PSEUDO_M4U)   += pseudo_m4u/
 ifeq ($(CONFIG_MTK_PSEUDO_M4U),)
@@ -202,3 +201,4 @@ obj-$(CONFIG_MTK_GATE_IC) += gate_ic/
 obj-$(CONFIG_MTK_FREQ_HOPPING) += freqhopping/
 obj-$(CONFIG_MTK_TASK_TURBO) += task_turbo/
 obj-$(CONFIG_MTK_ULTRASND_PROXIMITY) += elliptic/
+obj-$(CONFIG_NFC_PN553_DEVICES)	+= nfc/
