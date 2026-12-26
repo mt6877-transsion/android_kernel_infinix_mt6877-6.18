@@ -11,7 +11,7 @@
 # See http://www.gnu.org/licenses/gpl-2.0.html for more details.
 #
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM),  "mt6785" "mt6853" "mt6768" "mt6885" "mt6893" "mt6873"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM),  mt6785 mt6853 mt6768 mt6885 mt6893 mt6873))
 ifdef CONFIG_MTK_PLATFORM
 ifeq ($(CONFIG_MACH_MT6781),y)
 MTK_PLATFORM := mt6781
@@ -32,7 +32,7 @@ ifneq ($(strip $(CONFIG_MTK_TINYSYS_SSPM_SUPPORT)$(CONFIG_MTK_TINYSYS_SSPM_PLT_S
 ifneq ($(strip $(CONFIG_MTK_TINYSYS_SSPM_V2)),)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/sspm/v2/
 obj-y += mtk_qos_ipi_v2.o
-else ifneq ($(CONFIG_MTK_TINYSYS_SSPM_VERSION),"")
+else ifneq ($(CONFIG_MTK_TINYSYS_SSPM_VERSION),)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/sspm/v1/
 obj-y += mtk_qos_ipi.o
 else

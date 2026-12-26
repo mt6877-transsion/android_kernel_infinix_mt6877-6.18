@@ -6,7 +6,7 @@ ifneq ($(strip $(CONFIG_MTK_TINYSYS_SSPM_V2)),)
 
 obj-$(CONFIG_MTK_TINYSYS_SSPM_V2) += v2/
 
-else ifneq ($(CONFIG_MTK_TINYSYS_SSPM_VERSION),"")
+else ifneq ($(CONFIG_MTK_TINYSYS_SSPM_VERSION),)
 
 obj-y += $(subst ",,$(CONFIG_MTK_TINYSYS_SSPM_VERSION))/
 

@@ -34,7 +34,7 @@ obj-y += swpm_me.o
 FORCE_STEP0 := true
 SKIP_SMI_CONFIG := true
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6771"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6771))
 ccflags-y += -DDYNAMIC_DISP_HRT
 SUPPORT_USE_DDR_TYPE := true
 SUPPORT_MMP := true
@@ -52,14 +52,14 @@ SKIP_SMI_CONFIG := false
 QOS_BOUND_DETECT := true
 ccflags-y += -DCHECK_OSTD_UPDATE
 MTK_FREQ_HOPPING := true
-else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6768"))
+else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6768))
 ccflags-y += -DSMI_TAL
 SUPPORT_MMP := true
 FORCE_STEP0 := false
 BUILD_MMDVFS_PMQOS := true
-else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6739"))
+else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6739))
 BUILD_MMDVFS_PMQOS := true
-else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6785"))
+else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6785))
 ifeq ($(CONFIG_MACH_MT6781),y)
 BUILD_MMDVFS_PURE := true
 BUILD_MMQOS := true
@@ -76,7 +76,7 @@ SKIP_SMI_CONFIG := false
 QOS_BOUND_DETECT := true
 FORCE_STEP0 := false
 ccflags-y += -DCHECK_VOLTAGE
-else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6885" "mt6893"))
+else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6885 mt6893))
 BUILD_MMDVFS := true
 HRT_MECHANISM := true
 BLOCKING_MECHANISM := true
@@ -86,7 +86,7 @@ QOS_BOUND_DETECT := true
 FORCE_STEP0 := false
 ccflags-y += -DCHECK_VOLTAGE
 ccflags-y += -DPMQOS_USE_IOMMU_PORT
-else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6873"))
+else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6873))
 BUILD_MMDVFS := true
 HRT_MECHANISM := true
 BLOCKING_MECHANISM := true
@@ -97,11 +97,11 @@ ccflags-y += -DPMQOS_USE_IOMMU_PORT
 FORCE_STEP0 := false
 ccflags-y += -DCHECK_VOLTAGE
 ccflags-y += -DCHECK_OSTD_UPDATE
-else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6761"))
+else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6761))
 SUPPORT_MMP := true
 FORCE_STEP0 := false
 BUILD_MMDVFS := true
-else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6779"))
+else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6779))
 SUPPORT_MMP := true
 FORCE_STEP0 := false
 BUILD_MMDVFS := true
@@ -111,7 +111,7 @@ MMDVFS_LIMIT := true
 SKIP_SMI_CONFIG := false
 QOS_BOUND_DETECT := true
 #ccflags-y += -DCHECK_VOLTAGE #Should be enabled when gki complete
-else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6765"))
+else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6765))
 SUPPORT_MMP := true
 FORCE_STEP0 := false
 BUILD_MMDVFS := true
@@ -127,7 +127,7 @@ SKIP_SMI_CONFIG := false
 QOS_BOUND_DETECT := true
 ccflags-y += -DCHECK_OSTD_UPDATE
 MTK_FREQ_HOPPING := true
-else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6853"))
+else ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6853))
 BUILD_MMDVFS_PMQOS := true
 SUPPORT_MMP := true
 ccflags-y += -DPMQOS_USE_IOMMU_PORT

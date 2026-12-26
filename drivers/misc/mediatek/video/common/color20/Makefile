@@ -12,14 +12,14 @@
 #
 
 CMDQ_PLATFORM := $(subst ",,$(CONFIG_MTK_PLATFORM))
-ifeq ($(CONFIG_MTK_PLATFORM), "mt6761")
+ifeq ($(CONFIG_MTK_PLATFORM), mt6761)
 	MTK_PLATFORM := mt6765
 else
 	MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_PLATFORM))
 endif
 
 # remove this after k79 config CONFIG_MACH_MT6779 & CONFIG_MTK_PLATFORM in defconfig
-ifeq ($(CONFIG_MTK_DISP_PLATFORM), "mt6779")
+ifeq ($(CONFIG_MTK_DISP_PLATFORM), mt6779)
 	CONFIG_MACH_MT6779 := y
 	MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_DISP_PLATFORM))
 endif
@@ -33,7 +33,7 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/video/include/ \
 
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/video/$(MTK_PLATFORM)/dispsys
 
-ifeq ($(CONFIG_MTK_PLATFORM), "mt6761")
+ifeq ($(CONFIG_MTK_PLATFORM), mt6761)
 	ccflags-y += -I$(srctree)/drivers/misc/mediatek/m4u/mt6761
 else
 	ccflags-y += -I$(srctree)/drivers/misc/mediatek/m4u/$(MTK_PLATFORM)
@@ -56,9 +56,9 @@ endif
 
 obj-y += ddp_color.o
 
-ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),"MDP")
+ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),MDP)
     ccflags-y += -DDISP_COLOR_OFF
-else ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),"OFF")
+else ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),OFF)
     ccflags-y += -DDISP_COLOR_OFF
 endif
 
@@ -103,17 +103,17 @@ ifeq (y, $(filter y, $(CONFIG_MACH_MT6797) $(CONFIG_MACH_MT6799) \
     ccflags-y += -DSUPPORT_ULTRA_RESOLUTION
 endif
 
-ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),"MDP")
+ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),MDP)
     ccflags-y += -DMDP_COLOR_ON
-else ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),"DISP_MDP")
+else ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),DISP_MDP)
     ccflags-y += -DDISP_MDP_COLOR_ON
-else ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),"DISP")
+else ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),DISP)
     ccflags-y += -DDISP_COLOR_ON
 endif
 
-ifeq ($(strip $(CONFIG_MTK_LCM_PHYSICAL_ROTATION)),"180")
+ifeq ($(strip $(CONFIG_MTK_LCM_PHYSICAL_ROTATION)),180)
     ccflags-y += -DLCM_PHYSICAL_ROTATION_180
-else ifeq ($(strip $(CONFIG_MTK_LCM_PHYSICAL_ROTATION)),"270")
+else ifeq ($(strip $(CONFIG_MTK_LCM_PHYSICAL_ROTATION)),270)
     ccflags-y += -DLCM_PHYSICAL_ROTATION_270
 else ifeq ($(strip $(CONFIG_MTK_LCM_PHYSICAL_ROTATION_HW)),y)
     ccflags-y += -DLCM_PHYSICAL_ROTATION_180

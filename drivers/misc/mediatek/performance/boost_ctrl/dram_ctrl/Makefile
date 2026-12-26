@@ -13,14 +13,14 @@
 
 #DRAM_CONTROLLER
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6739" "mt6763"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6739 mt6763))
 	ccflags-y += \
 		-DVCORE_DVFS_OPP_SUPPORT
 else
 	ccflags-y += \
 		-DMTK_QOS_SUPPORT
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6771"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6771))
 	ccflags-y += \
 		-DMTK_QOS_EMI_OPP
 endif # ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6771"))

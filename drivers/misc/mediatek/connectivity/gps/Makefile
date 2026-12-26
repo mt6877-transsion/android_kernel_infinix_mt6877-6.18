@@ -77,7 +77,7 @@ GPS_DL_HAS_MOCK := n
 GPS_DL_HAS_CONNINFRA_DRV := n
 GPS_SRC_FOLDER := $(srctree)/drivers/misc/mediatek/connectivity/gps
 
-ifeq ($(CONFIG_ARCH_MTK_PROJECT),"k6833v1_64_swrgo")
+ifeq ($(CONFIG_ARCH_MTK_PROJECT),k6833v1_64_swrgo)
 ccflags-y += -DCONFIG_GPSL5_SUPPORT
 ccflags-y += -DCONFIG_GPS_CTRL_LNA_SUPPORT
 GPS_DRV_CONTROL_LNA := y
@@ -216,7 +216,7 @@ else #Legacy drivers
 WMT_SRC_FOLDER := $(srctree)/drivers/misc/mediatek/connectivity/common
 
 ifeq ($(CONFIG_MTK_COMBO_CHIP),)
-ifneq ($(filter "y",$(CONFIG_MTK_COMBO_CHIP_MT6620) $(CONFIG_MTK_COMBO_CHIP_MT6628) $(CONFIG_MTK_COMBO_CHIP_MT6630) $(CONFIG_MTK_COMBO_CHIP_MT6632) $(CONFIG_MTK_COMBO_CHIP_MT7668)),)
+ifneq ($(filter y,$(CONFIG_MTK_COMBO_CHIP_MT6620) $(CONFIG_MTK_COMBO_CHIP_MT6628) $(CONFIG_MTK_COMBO_CHIP_MT6630) $(CONFIG_MTK_COMBO_CHIP_MT6632) $(CONFIG_MTK_COMBO_CHIP_MT7668)),)
         ccflags-y += -DSOC_CO_CLOCK_FLAG=0
         ccflags-y += -DWMT_CREATE_NODE_DYNAMIC=0
         ccflags-y += -DREMOVE_MK_NODE=1
@@ -230,7 +230,7 @@ ccflags-y += -I$(WMT_SRC_FOLDER)/common_main/$(MTK_PLATFORM)/include
 
 endif
 else
-ifneq ($(filter "CONSYS_%",$(CONFIG_MTK_COMBO_CHIP)),)
+ifneq ($(filter CONSYS_%,$(CONFIG_MTK_COMBO_CHIP)),)
         ccflags-y += -DSOC_CO_CLOCK_FLAG=1
         ccflags-y += -DWMT_CREATE_NODE_DYNAMIC=1
         ccflags-y += -DREMOVE_MK_NODE=0
@@ -261,7 +261,7 @@ ifeq ($(CONFIG_MTK_CONN_MT3337_CHIP_SUPPORT),y)
         $(MODULE_NAME)-objs += gps_stp/gps_mt3337.o
 else
         $(MODULE_NAME)-objs += gps_stp/stp_chrdev_gps.o
-ifeq ($(CONFIG_ARCH_MTK_PROJECT),"k6833v1_64_swrgo")
+ifeq ($(CONFIG_ARCH_MTK_PROJECT),k6833v1_64_swrgo)
         $(MODULE_NAME)-objs += gps_stp/stp_chrdev_gps2.o
 endif
 ifeq ($(CONFIG_MACH_MT6833),y)

@@ -37,7 +37,7 @@ subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/mmp/
 ccflags-y += -I$(srctree)/drivers/staging/android/ion \
              -I$(srctree)/drivers/staging/android/ion/mtk
 
-ifeq ($(CONFIG_CUSTOM_KERNEL_HDMI), "MT8193")
+ifeq ($(CONFIG_CUSTOM_KERNEL_HDMI), MT8193)
 ccflags-y +=	-DHDMI_MT8193_SUPPORT
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/hdmi/mt8193/
 endif

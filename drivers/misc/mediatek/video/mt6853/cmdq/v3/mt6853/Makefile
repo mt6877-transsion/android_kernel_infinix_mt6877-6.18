@@ -18,7 +18,7 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/video/$(MTK_PLATFORM)/cmdq/v3 \
              -I$(srctree)/drivers/misc/mediatek/video/$(MTK_PLATFORM)/m4u/$(MTK_PLATFORM) \
              -I$(srctree)/drivers/iommu
 
-ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),"MDP")
+ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),MDP)
 ccflags-y += -DCMDQ_MDP_COLOR
 endif
 

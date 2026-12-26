@@ -11,7 +11,7 @@ ccflags-y += -I$(srctree)/sound/soc/mediatek/$(MTK_PLATFORM)/
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/scp/include
 
 #compatible
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6785" "mt6781"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6785 mt6781))
 ccflags-y += -I$(srctree)/sound/soc/mediatek/scp_ultra/audio_ipi
 obj-$(CONFIG_MTK_ULTRASND_PROXIMITY) += audio_ipi/
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/scp/cm4

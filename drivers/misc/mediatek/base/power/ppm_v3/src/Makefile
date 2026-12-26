@@ -77,7 +77,7 @@ ifneq ($(strip $(CONFIG_MTK_TINYSYS_SSPM_SUPPORT)$(CONFIG_MTK_TINYSYS_SSPM_PLT_S
 
 ifneq ($(strip $(CONFIG_MTK_TINYSYS_SSPM_V2)),)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/sspm/v2/
-else ifneq ($(CONFIG_MTK_TINYSYS_SSPM_VERSION),"")
+else ifneq ($(CONFIG_MTK_TINYSYS_SSPM_VERSION),)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/sspm/v1/
 else
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/sspm/

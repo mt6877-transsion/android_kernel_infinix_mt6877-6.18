@@ -96,7 +96,7 @@ endif
 #
 # mt6885 family config (mt6893)
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6885"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6885))
 ccflags-y += -DMTK_GPUFREQ_V1
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
@@ -133,7 +133,7 @@ endif
 #
 # mt6873 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6873"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6873))
 ccflags-y += -DMTK_GPUFREQ_V1
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
@@ -185,7 +185,7 @@ endif
 #
 # mt6768 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6768"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6768))
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
 ccflags-y += -DGED_KPI_CPU_BOOST
@@ -213,7 +213,7 @@ endif
 #
 # mt6771 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6771"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6771))
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
 ccflags-y += -DGED_KPI_CPU_BOOST
@@ -243,7 +243,7 @@ endif
 #
 # mt6763 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6763"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6763))
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
 ccflags-y += -DGED_KPI_CPU_BOOST
@@ -267,7 +267,7 @@ endif
 #
 # mt6739 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6739"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6739))
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
 ccflags-y += -DGED_KPI_CPU_BOOST
@@ -291,7 +291,7 @@ endif
 #
 # mt6775 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6775"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6775))
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
 ccflags-y += -DGED_KPI_CPU_BOOST
@@ -316,7 +316,7 @@ endif
 #
 # mt6799 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6799"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6799))
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
 ccflags-y += -DGED_KPI_CPU_BOOST
@@ -336,7 +336,7 @@ endif
 #
 # mt6759 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6759"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6759))
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
 ccflags-y += -DGED_KPI_CPU_BOOST
@@ -356,7 +356,7 @@ endif
 #
 # mt6758 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6758"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6758))
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
 ccflags-y += -DGED_KPI_CPU_BOOST
@@ -374,7 +374,7 @@ endif
 #
 # mt8168 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt8168"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt8168))
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
 ccflags-y += -DGED_KPI_CPU_BOOST
@@ -396,7 +396,7 @@ endif
 #
 # mt3967 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt3967"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt3967))
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
 ccflags-y += -DGED_KPI_CPU_BOOST
@@ -414,7 +414,7 @@ endif
 #
 # mt6757 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6757"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6757))
 ccflags-y += \
     -I$(srctree)/drivers/misc/mediatek/cmdq/v2 \
     -I$(srctree)/drivers/misc/mediatek/cmdq/v2/$(subst ",,$(CONFIG_MTK_PLATFORM))
@@ -429,7 +429,7 @@ endif
 #
 # mt8167 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt8167"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt8167))
 ccflags-y += \
     -I$(srctree)/drivers/misc/mediatek/cmdq/v2 \
     -I$(srctree)/drivers/misc/mediatek/cmdq/v2/$(subst ",,$(CONFIG_MTK_PLATFORM))
@@ -444,7 +444,7 @@ endif
 #
 # mt6761 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6761"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6761))
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
 ccflags-y += -DGED_KPI_CPU_BOOST
@@ -467,7 +467,7 @@ endif
 #
 # mt6765 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6765"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6765))
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
 ccflags-y += -DGED_KPI_CPU_BOOST
@@ -490,7 +490,7 @@ endif
 #
 # mt6779 config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6779"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6779))
 #ccflags-y += -DGED_KPI_MET_DEBUG
 ccflags-y += -DMTK_GED_KPI
 ccflags-y += -DGED_KPI_CPU_BOOST
@@ -514,7 +514,7 @@ endif
 #
 # kiboplus config
 #
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "kiboplus"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), kiboplus))
 ccflags-y += \
     -I$(srctree)/drivers/misc/mediatek/cmdq/v2 \
     -I$(srctree)/drivers/misc/mediatek/cmdq/v2/$(subst ",,$(CONFIG_MTK_PLATFORM))

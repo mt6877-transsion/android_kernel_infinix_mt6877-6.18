@@ -17,14 +17,14 @@
 #
 ################################################################################
 
-ifeq ($(CONFIG_MTK_PLATFORM), "mt6761")
+ifeq ($(CONFIG_MTK_PLATFORM), mt6761)
 	MTK_PLATFORM := mt6765
 else
 	MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_PLATFORM))
 endif
 
 # remove this after k79 config CONFIG_MACH_MT6779 & CONFIG_MTK_PLATFORM in defconfig
-ifeq ($(CONFIG_MTK_DISP_PLATFORM), "mt6779")
+ifeq ($(CONFIG_MTK_DISP_PLATFORM), mt6779)
 	CONFIG_MACH_MT6779 := y
 	MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_DISP_PLATFORM))
 endif
@@ -42,7 +42,7 @@ ccflags-y += \
 				-I$(srctree)/drivers/misc/mediatek/ext_disp/$(MTK_PLATFORM) \
 				-I$(srctree)/drivers/staging/android/ion
 
-ifeq ($(CONFIG_MTK_PLATFORM), "mt6761")
+ifeq ($(CONFIG_MTK_PLATFORM), mt6761)
 	ccflags-y += -I$(srctree)/drivers/misc/mediatek/m4u/mt6761
 else
 	ccflags-y += -I$(srctree)/drivers/misc/mediatek/m4u/$(MTK_PLATFORM)

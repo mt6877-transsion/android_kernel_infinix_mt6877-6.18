@@ -12,6 +12,6 @@
 #
 
 # common driver code for CMDQ
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6853"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6853))
 obj-y += v3/
 endif

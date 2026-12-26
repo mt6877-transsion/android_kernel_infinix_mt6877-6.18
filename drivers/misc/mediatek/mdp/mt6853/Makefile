@@ -22,7 +22,7 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/mdp \
 
 ccflags-$(CONFIG_MTK_CMDQ_MBOX_EXT) += -I$(srctree)/drivers/misc/mediatek/cmdq/mailbox/
 
-ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),"MDP")
+ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),MDP)
 ccflags-y += -DCMDQ_MDP_COLOR
 endif
 

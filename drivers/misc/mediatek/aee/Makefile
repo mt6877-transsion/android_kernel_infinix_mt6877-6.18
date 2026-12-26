@@ -10,9 +10,9 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
-ifeq ($(CONFIG_MTK_PLATFORM), "mt6761")
+ifeq ($(CONFIG_MTK_PLATFORM), mt6761)
 MTK_PLATFORM := mt6765
-else ifneq ($(CONFIG_MTK_PLATFORM), "")
+else ifneq ($(CONFIG_MTK_PLATFORM), )
 MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_PLATFORM))
 else
 MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_DISP_PLATFORM))

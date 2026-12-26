@@ -52,7 +52,7 @@ ccflags-y  += -I$(srctree)/drivers/misc/mediatek/mcupm/$(PDIR)
 ifneq ($(strip $(CONFIG_MTK_TINYSYS_SSPM_SUPPORT)$(CONFIG_MTK_TINYSYS_SSPM_PLT_SUPPORT)),)
 ifneq ($(strip $(CONFIG_MTK_TINYSYS_SSPM_V2)),)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/sspm/v2/
-else ifneq ($(CONFIG_MTK_TINYSYS_SSPM_VERSION),"")
+else ifneq ($(CONFIG_MTK_TINYSYS_SSPM_VERSION),)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/sspm/v1/
 else
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/sspm/
@@ -72,7 +72,7 @@ ifeq ($(CONFIG_MACH_MT6877),y)
 ccflags-y  += -I$(srctree)/drivers/misc/mediatek/mcupm/mt6853/
 endif
 
-ifneq (,$(filter $(CONFIG_MTK_LEGACY_THERMAL_PLATFORM), "mt6779"))
+ifneq (,$(filter $(CONFIG_MTK_LEGACY_THERMAL_PLATFORM), mt6779))
 obj-$(CONFIG_THERMAL) += mtk_ts_battery.o
 obj-$(CONFIG_THERMAL) += mtk_ts_bts.o
 obj-$(CONFIG_THERMAL) += mtk_ts_btsmdpa.o
@@ -93,7 +93,7 @@ obj-$(CONFIG_THERMAL) += mtk_ts_imgsensor.o
 obj-$(CONFIG_THERMAL) += mtk_ts_dctm.o
 endif
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6739"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6739))
 #obj-$(CONFIG_THERMAL) += mtk_ts_abb.o
 obj-$(CONFIG_THERMAL) += mtk_ts_battery.o
 
@@ -124,7 +124,7 @@ endif
 
 
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6785"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6785))
 
 obj-$(CONFIG_THERMAL) += mtk_ts_battery.o
 
@@ -140,7 +140,7 @@ obj-$(CONFIG_THERMAL) += mtk_ts_charger_v1.o
 
 
 ifneq ($(CONFIG_MTK_COMBO_WIFI),)
-ifneq ($(filter "MT76%", $(CONFIG_MTK_COMBO_CHIP)),)
+ifneq ($(filter MT76%, $(CONFIG_MTK_COMBO_CHIP)),)
     obj-$(CONFIG_THERMAL) += mtk_ts_wmt_766x.o
 else
     obj-$(CONFIG_THERMAL) += mtk_ts_wmt.o
@@ -151,7 +151,7 @@ obj-$(CONFIG_THERMAL) += mtk_tsAll.o
 obj-$(CONFIG_THERMAL) += mtk_ts_imgsensor.o
 endif
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6761"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6761))
 
 obj-$(CONFIG_THERMAL) += mtk_ts_battery.o
 
@@ -181,7 +181,7 @@ obj-$(CONFIG_THERMAL) += mtk_tsAll.o
 obj-$(CONFIG_THERMAL) += mtk_ts_imgsensor.o
 obj-$(CONFIG_THERMAL) += mtk_ts_dctm.o
 endif
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6765"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6765))
 
 obj-$(CONFIG_THERMAL) += mtk_ts_battery.o
 
@@ -211,7 +211,7 @@ obj-$(CONFIG_THERMAL) += mtk_tsAll.o
 obj-$(CONFIG_THERMAL) += mtk_ts_imgsensor.o
 endif
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6768"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6768))
 obj-$(CONFIG_THERMAL) += mtk_ts_battery.o
 
 obj-$(CONFIG_THERMAL) += mtk_ts_bts.o
@@ -238,7 +238,7 @@ ifneq ($(CONFIG_MTK_BIF_SUPPORT),)
 endif
 endif
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6853"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6853))
 
 obj-$(CONFIG_THERMAL) += mtk_ts_battery.o
 
@@ -283,7 +283,7 @@ endif
 endif
 
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6885"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6885))
 
 obj-$(CONFIG_THERMAL) += mtk_ts_battery.o
 
@@ -306,7 +306,7 @@ endif
 obj-$(CONFIG_THERMAL) += mtk_tsAll.o
 obj-$(CONFIG_THERMAL) += mtk_ts_imgsensor.o
 endif
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6873"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6873))
 
 obj-$(CONFIG_THERMAL) += mtk_ts_battery.o
 
@@ -330,7 +330,7 @@ obj-$(CONFIG_THERMAL) += mtk_ts_imgsensor.o
 endif
 
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6771"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6771))
 #obj-$(CONFIG_THERMAL) += mtk_ts_abb.o
 obj-$(CONFIG_THERMAL) += mtk_ts_battery.o
 

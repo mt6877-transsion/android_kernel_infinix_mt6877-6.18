@@ -50,7 +50,7 @@ ccflags-y  += -I$(src)
 ifneq ($(strip $(CONFIG_MTK_TINYSYS_SSPM_SUPPORT)$(CONFIG_MTK_TINYSYS_SSPM_PLT_SUPPORT)),)
 ifneq ($(strip $(CONFIG_MTK_TINYSYS_SSPM_V2)),)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/sspm/v2/
-else ifneq ($(CONFIG_MTK_TINYSYS_SSPM_VERSION),"")
+else ifneq ($(CONFIG_MTK_TINYSYS_SSPM_VERSION),)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/sspm/v1/
 else
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/sspm/
@@ -84,7 +84,7 @@ endif
 
 obj-y += mtk_ta.o
 
-ifneq (,$(filter $(CONFIG_MTK_LEGACY_THERMAL_PLATFORM), "mt6779"))
+ifneq (,$(filter $(CONFIG_MTK_LEGACY_THERMAL_PLATFORM), mt6779))
 ccflags-y  += -I$(srctree)/drivers/misc/mediatek/mmdvfs/
 
 ifeq ($(CONFIG_MTK_THERMAL_PA_VIA_ATCMD),y)
@@ -102,7 +102,7 @@ obj-$(CONFIG_THERMAL) += mtk_cooler_VR_FPS.o
 obj-$(CONFIG_THERMAL) += mtk_cooler_ISP.o
 endif
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6761"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6761))
 ifeq ($(CONFIG_MTK_THERMAL_PA_VIA_ATCMD),y)
     obj-$(CONFIG_THERMAL) += mtk_cooler_mutt.o
 endif
@@ -116,7 +116,7 @@ obj-$(CONFIG_THERMAL) += mtk_cooler_sysrst.o
 obj-$(CONFIG_THERMAL) += mtk_cooler_VR_FPS.o
 endif
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6785"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6785))
 ifeq ($(CONFIG_MTK_THERMAL_PA_VIA_ATCMD),y)
     obj-$(CONFIG_THERMAL) += mtk_cooler_mutt.o
 endif
@@ -131,7 +131,7 @@ obj-$(CONFIG_THERMAL) += mtk_cooler_sysrst.o
 obj-$(CONFIG_THERMAL) += mtk_cooler_VR_FPS.o
 endif
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6765"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6765))
 ifeq ($(CONFIG_MTK_THERMAL_PA_VIA_ATCMD),y)
     obj-$(CONFIG_THERMAL) += mtk_cooler_mutt.o
 endif
@@ -146,7 +146,7 @@ obj-$(CONFIG_THERMAL) += mtk_cooler_sysrst.o
 obj-$(CONFIG_THERMAL) += mtk_cooler_VR_FPS.o
 endif
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6739" "mt6768"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6739 mt6768))
 ifeq ($(CONFIG_MTK_THERMAL_PA_VIA_ATCMD),y)
     obj-$(CONFIG_THERMAL) += mtk_cooler_mutt.o
 endif
@@ -169,7 +169,7 @@ obj-$(CONFIG_THERMAL) += mtk_cooler_sysrst.o
 obj-$(CONFIG_THERMAL) += mtk_cooler_VR_FPS.o
 endif
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM),  "mt6873" "mt6785"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM),  mt6873 mt6785))
 ifeq ($(CONFIG_MTK_THERMAL_PA_VIA_ATCMD),y)
     obj-$(CONFIG_THERMAL) += mtk_cooler_mutt_gen97.o
 endif
@@ -192,7 +192,7 @@ obj-$(CONFIG_THERMAL) += mtk_cooler_sysrst.o
 obj-$(CONFIG_THERMAL) += mtk_cooler_VR_FPS.o
 endif
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6885"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6885))
 ifeq ($(CONFIG_MTK_THERMAL_PA_VIA_ATCMD),y)
     obj-$(CONFIG_THERMAL) += mtk_cooler_mutt_gen97.o
 endif
@@ -214,7 +214,7 @@ obj-$(CONFIG_THERMAL) += mtk_cooler_dtm.o
 obj-$(CONFIG_THERMAL) += mtk_cooler_sysrst.o
 endif
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6771"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6771))
 ifeq ($(CONFIG_MTK_THERMAL_PA_VIA_ATCMD),y)
     obj-$(CONFIG_THERMAL) += mtk_cooler_mutt.o
 endif
@@ -239,7 +239,7 @@ obj-$(CONFIG_THERMAL) += mtk_cooler_sysrst.o
 obj-$(CONFIG_THERMAL) += mtk_cooler_VR_FPS.o
 endif
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6853"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6853))
 #obj-$(CONFIG_THERMAL) += mtk_cooler_fps.o
 ifeq ($(CONFIG_MTK_PUMP_EXPRESS_PLUS_30_SUPPORT),y)
 	#obj-$(CONFIG_THERMAL) += mtk_cooler_bcct_v1.o

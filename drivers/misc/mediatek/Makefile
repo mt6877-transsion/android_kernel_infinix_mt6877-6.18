@@ -46,7 +46,7 @@ obj-$(CONFIG_MTK_SENSOR_SUPPORT) += sensor/
 obj-$(CONFIG_MTK_CCCI_DEVICES)	+=  ccci_util/
 obj-$(CONFIG_MTK_NET_CCMNI) +=  ccmni/
 
-ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6768" "mt6739" "mt6785"))
+ifneq (,$(filter $(CONFIG_MTK_PLATFORM), mt6768 mt6739 mt6785))
 obj-$(CONFIG_MTK_DRAMC) += dramc/
 else
 obj-$(CONFIG_MTK_DRAMC_LEGACY) += dramc/
@@ -69,7 +69,7 @@ obj-$(CONFIG_MTK_CMDQ_MBOX_EXT) += mdp/
 obj-$(CONFIG_MTK_VDEC_FMT) += vdec_fmt/
 obj-$(CONFIG_MTK_LCM) += lcm/
 obj-$(CONFIG_MTK_LCM) += ext_disp/
-ifeq (,$(filter $(CONFIG_MTK_PLATFORM_NAME), "mt6768" "mt6785"))
+ifeq (,$(filter $(CONFIG_MTK_PLATFORM_NAME), mt6768 mt6785))
 # obj-y += spi_slave_drv/
 endif
 obj-$(CONFIG_MTK_MT6382_BDG) += hifi4dsp_spi/

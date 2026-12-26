@@ -42,15 +42,15 @@ endif
 subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/m4u/$(MTK_PLATFORM)
 subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/mmp/
 
-ifeq ($(CONFIG_CUSTOM_KERNEL_HDMI), "MT8193")
+ifeq ($(CONFIG_CUSTOM_KERNEL_HDMI), MT8193)
 ccflags-y +=	-DHDMI_MT8193_SUPPORT
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/hdmi/mt8193/
 endif
 
-ifeq ($(CONFIG_CUSTOM_KERNEL_HDMI), "Sii8348")
+ifeq ($(CONFIG_CUSTOM_KERNEL_HDMI), Sii8348)
 ccflags-y +=	-DSII8348_SUPPORT
 endif
-ifeq ($(CONFIG_CUSTOM_KERNEL_HDMI), "ANX7805")
+ifeq ($(CONFIG_CUSTOM_KERNEL_HDMI), ANX7805)
 ccflags-y +=	-DANX7805_SUPPORT
 endif
 
