@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config MTK_RPMB_GP
+	bool "RPMB access for the Trustonic TEE"
+	depends on TRUSTONIC_TEE_SUPPORT && RPMB=y
+	help
+	  The secure RPMB driver of the Trustonic TEE has no access to the
+	  storage controller and hands its RPMB frames to the kernel. Say Y
+	  here to send them to the RPMB partition of the UFS device.
+
+	  Trusted applications that keep data in RPMB need this.

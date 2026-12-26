@@ -202,3 +202,4 @@ obj-$(CONFIG_MTK_FREQ_HOPPING) += freqhopping/
 obj-$(CONFIG_MTK_TASK_TURBO) += task_turbo/
 obj-$(CONFIG_MTK_ULTRASND_PROXIMITY) += elliptic/
 obj-$(CONFIG_NFC_PN553_DEVICES)	+= nfc/
+obj-$(CONFIG_MTK_RPMB_GP)	+= rpmb/
