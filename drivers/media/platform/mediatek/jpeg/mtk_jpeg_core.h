@@ -34,6 +34,8 @@
 
 #define MTK_JPEG_MAX_EXIF_SIZE	(64 * 1024)
 
+#define MTK_JPEG_ADDR_MASK GENMASK(1, 0)
+
 /* Controls used by the MediaTek camera HAL */
 #define V4L2_CID_MTK_JPEG_ENABLE_EXIF	(V4L2_CID_JPEG_CLASS_BASE + 5)
 #define V4L2_CID_MTK_JPEG_DST_OFFSET	(V4L2_CID_JPEG_CLASS_BASE + 6)
@@ -67,6 +69,7 @@ enum mtk_jpeg_ctx_state {
  * @multi_core:		mark jpeg hw is multi_core or not
  * @camera_hal:			encoder is driven by the MediaTek camera HAL
  * @jpeg_worker:		jpeg dec or enc worker
+ * @support_34bit:	flag to check support for 34-bit DMA address
  */
 struct mtk_jpeg_variant {
 	struct clk_bulk_data *clks;
@@ -84,6 +87,7 @@ struct mtk_jpeg_variant {
 	bool multi_core;
 	bool camera_hal;
 	void (*jpeg_worker)(struct work_struct *work);
+	bool support_34bit;
 };
 
 struct mtk_jpeg_src_buf {
@@ -150,7 +154,6 @@ struct mtk_jpegdec_clk {
  * @jpegenc_irq:	jpeg encode irq num
  * @job_timeout_work:	encode timeout workqueue
  * @hw_param:		jpeg encode hw parameters
- * @hw_rdy:		record hw ready
  * @hw_state:		record hw state
  * @hw_lock:		spinlock protecting the hw device resource
  */
