@@ -2885,7 +2885,10 @@ static void glTxRxInit(struct GLUE_INFO *prGlueInfo)
 	kalRxWorkInit(prGlueInfo);
 #endif /* CFG_SUPPORT_RX_WORK */
 #if CFG_SUPPORT_RX_GRO
-	kalNapiInit(prGlueInfo);
+	if (kalNapiInit(prGlueInfo)) {
+		DBGLOG(INIT, ERROR, "No memory for the NAPI device\n");
+		return;
+	}
 #if CFG_SUPPORT_RX_NAPI
 	kalNapiRxDirectInit(prGlueInfo);
 	kalNapiEnable(prGlueInfo);
