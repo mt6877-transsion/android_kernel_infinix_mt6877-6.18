@@ -1056,7 +1056,7 @@ int connsys_a_die_cfg_mt6877(unsigned int curr_status, unsigned int next_status)
 	 */
 	check = consys_spi_read_nolock(SYS_SPI_TOP, ATOP_CHIP_ID, &adie_id);
 	if (check || (adie_id & 0xffff0000) != 0x66350000) {
-		pr_err("[%s] get a-die fail, ret=%d adie_id=0x%x\n", check, adie_id);
+		pr_err("[%s] get a-die fail, ret=%d adie_id=0x%x\n", __func__, check, adie_id);
 		consys_sema_release_mt6877(CONN_SEMA_RFSPI_INDEX);
 		return -1;
 	}
