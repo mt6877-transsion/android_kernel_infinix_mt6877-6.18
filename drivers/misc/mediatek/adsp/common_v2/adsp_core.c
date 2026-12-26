@@ -8,6 +8,7 @@
 #include <linux/device.h>
 #include <linux/io.h>
 #include <linux/interrupt.h>
+#include <linux/vmalloc.h>
 #include "adsp_clk.h"
 #include "adsp_platform.h"
 #include "adsp_platform_driver.h"

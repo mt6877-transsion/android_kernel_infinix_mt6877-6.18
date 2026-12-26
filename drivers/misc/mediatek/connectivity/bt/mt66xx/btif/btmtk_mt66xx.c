@@ -5,6 +5,7 @@
 
 
 #include <linux/kthread.h>
+#include <linux/vmalloc.h>
 #include <uapi/linux/sched/types.h>
 #include <linux/of_irq.h>
 #include <linux/of_address.h>

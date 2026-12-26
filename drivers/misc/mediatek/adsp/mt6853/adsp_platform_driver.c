@@ -11,6 +11,7 @@
 #include <linux/platform_device.h>
 #include <linux/kobject.h>
 #include <linux/ktime.h>
+#include <linux/vmalloc.h>
 #include "adsp_clk.h"
 #include "adsp_mbox.h"
 #include "adsp_reserved_mem.h"

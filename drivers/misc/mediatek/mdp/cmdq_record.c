@@ -5,6 +5,7 @@
 
 #include <mt-plat/mtk_lpae.h>
 #include <linux/sched/clock.h>
+#include <linux/vmalloc.h>
 
 #include "mdp_cmdq_record.h"
 #include "cmdq_reg.h"

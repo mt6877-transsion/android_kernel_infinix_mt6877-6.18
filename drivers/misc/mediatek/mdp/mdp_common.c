@@ -22,6 +22,7 @@
 #include <linux/slab.h>
 #include <linux/soc/mediatek/mtk-pm-qos.h>
 #include <linux/math64.h>
+#include <linux/vmalloc.h>
 #include "mdp_pmqos.h"
 #ifdef CMDQ_MDP_QOS_SUPPORT
 #include <mmdvfs_pmqos.h>

@@ -11,6 +11,7 @@
 #include <linux/timekeeping.h>
 #include <linux/soc/mediatek/mtk-cmdq.h>
 #include <linux/arm-smccc.h>
+#include <linux/vmalloc.h>
 #include <mt-plat/mtk_secure_api.h>
 
 #include "cmdq-util.h"

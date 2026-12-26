@@ -6,6 +6,7 @@
 #define pr_fmt(fmt) "[mtk_nanohub]" fmt
 
 #include <linux/slab.h>
+#include <linux/vmalloc.h>
 #include <linux/workqueue.h>
 #include <linux/kthread.h>
 #include <linux/platform_device.h>

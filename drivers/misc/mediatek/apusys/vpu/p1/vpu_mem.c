@@ -11,6 +11,7 @@
 #include <linux/mtk_apu_iommu.h>
 #include <linux/scatterlist.h>
 #include <linux/highmem.h>
+#include <linux/vmalloc.h>
 #include <mt-plat/aee.h>
 
 #include "vpu_cfg.h"
