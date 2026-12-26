@@ -4,6 +4,7 @@
  * Copyright (C) Fourier Semiconductor Inc. 2016-2020. All rights reserved.
  */
 #include "fsm_public.h"
+#include "../../mediatek/common/mtk-sp-spk-amp.h"
 #include <linux/module.h>
 #include <linux/moduleparam.h>
 #include <linux/gpio.h>
@@ -414,9 +415,9 @@ static const struct of_device_id fsm_match_tbl[] = {
 };
 #endif
 
-int fsm_i2c_probe(struct i2c_client *i2c,
-			const struct i2c_device_id *id)
+int fsm_i2c_probe(struct i2c_client *i2c)
 {
+	const struct i2c_device_id *id = i2c_client_get_device_id(i2c);
 	fsm_config_t *cfg = fsm_get_config();
 	fsm_dev_t *fsm_dev;
 	int ret;
@@ -487,6 +488,7 @@ int fsm_i2c_probe(struct i2c_client *i2c,
 			pr_info("dev_set_name fialed");
 		}
 		fsm_codec_register(&i2c->dev, fsm_dev->id);
+		mtk_spk_set_type(MTK_SPK_FOURSEMI_FS18XX);
 	}
 
 	dev_info(&i2c->dev, "i2c probe completed");
@@ -494,14 +496,14 @@ int fsm_i2c_probe(struct i2c_client *i2c,
 	return 0;
 }
 
-int fsm_i2c_remove(struct i2c_client *i2c)
+void fsm_i2c_remove(struct i2c_client *i2c)
 {
 	fsm_dev_t *fsm_dev = i2c_get_clientdata(i2c);
 
 	pr_debug("enter");
 	if (fsm_dev == NULL) {
 		pr_info("bad parameter");
-		return -EINVAL;
+		return;
 	}
 	if (fsm_dev->fsm_wq) {
 		cancel_delayed_work_sync(&fsm_dev->interrupt_work);
@@ -520,16 +522,8 @@ int fsm_i2c_remove(struct i2c_client *i2c)
 
 	fsm_remove(fsm_dev);
 	fsm_vddd_off();
-	if (gpio_is_valid(fsm_dev->irq_gpio)) {
-		devm_gpio_free(&i2c->dev, fsm_dev->irq_gpio);
-	}
-	if (gpio_is_valid(fsm_dev->rst_gpio)) {
-		devm_gpio_free(&i2c->dev, fsm_dev->rst_gpio);
-	}
-	devm_kfree(&i2c->dev, fsm_dev);
 	dev_info(&i2c->dev, "i2c removed");
 
-	return 0;
 }
 
 
@@ -591,19 +585,6 @@ static struct i2c_driver fsm_i2c_driver = {
 	.remove   = fsm_i2c_remove,
 	.id_table = fsm_i2c_id,
 };
-
-int exfsm_i2c_probe(struct i2c_client *i2c,
-			const struct i2c_device_id *id)
-{
-	return fsm_i2c_probe(i2c, id);
-}
-EXPORT_SYMBOL(exfsm_i2c_probe);
-
-int exfsm_i2c_remove(struct i2c_client *i2c)
-{
-	return fsm_i2c_remove(i2c);
-}
-EXPORT_SYMBOL(exfsm_i2c_remove);
 
 int fsm_i2c_init(void)
 {

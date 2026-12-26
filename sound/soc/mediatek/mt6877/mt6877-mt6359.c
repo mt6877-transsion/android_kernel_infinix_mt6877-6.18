@@ -56,7 +56,8 @@ static const char *const mt6877_spk_type_str[] = {MTK_SPK_NOT_SMARTPA_STR,
 						  MTK_SPK_MEDIATEK_MT6660_STR,
 						  MTK_SPK_NXP_TFA98XX_STR,
 						  MTK_SPK_MEDIATEK_RT5512_STR,
-						  MTK_SPK_AW_AW882XX_STR
+						  MTK_SPK_AW_AW882XX_STR,
+						  MTK_SPK_FOURSEMI_FS18XX_STR
 						  };
 static const char *const
 	mt6877_spk_i2s_type_str[] = {MTK_SPK_I2S_0_STR,
@@ -1399,6 +1400,30 @@ static struct snd_soc_card mt6877_mt6359_soc_card = {
 	.num_dapm_routes = ARRAY_SIZE(mt6877_mt6359_routes),
 };
 
+/* The codecs are gone with the probe, the DAI links are static */
+static void mt6877_mt6359_put_spk_codecs(void *data)
+{
+	struct snd_soc_dai_link *dai_link = data;
+
+	snd_soc_of_put_dai_link_codecs(dai_link);
+	dai_link->codecs = NULL;
+	dai_link->num_codecs = 0;
+}
+
+static int mt6877_mt6359_get_spk_codecs(struct device *dev,
+					struct device_node *node,
+					struct snd_soc_dai_link *dai_link)
+{
+	int ret;
+
+	ret = snd_soc_of_get_dai_link_codecs(dev, node, dai_link);
+	if (ret < 0)
+		return ret;
+
+	return devm_add_action_or_reset(dev, mt6877_mt6359_put_spk_codecs,
+					dai_link);
+}
+
 static int mt6877_mt6359_dev_probe(struct platform_device *pdev)
 {
 	struct snd_soc_card *card = &mt6877_mt6359_soc_card;
@@ -1448,20 +1473,15 @@ static int mt6877_mt6359_dev_probe(struct platform_device *pdev)
 				"spk_codec of_get_child_by_name fail\n");
 			return -EINVAL;
 		}
-		ret = snd_soc_of_get_dai_link_codecs(
-				&pdev->dev, spk_node, spk_out_dai_link);
-		if (ret < 0) {
-			dev_err(&pdev->dev,
-				"i2s out get_dai_link_codecs fail\n");
-			return -EINVAL;
-		}
-		ret = snd_soc_of_get_dai_link_codecs(
-				&pdev->dev, spk_node, spk_iv_dai_link);
-		if (ret < 0) {
-			dev_err(&pdev->dev,
-				"i2s in get_dai_link_codecs fail\n");
-			return -EINVAL;
-		}
+		ret = mt6877_mt6359_get_spk_codecs(&pdev->dev, spk_node,
+						   spk_out_dai_link);
+		if (!ret)
+			ret = mt6877_mt6359_get_spk_codecs(&pdev->dev, spk_node,
+							   spk_iv_dai_link);
+		of_node_put(spk_node);
+		if (ret)
+			return dev_err_probe(&pdev->dev, ret,
+					     "failed to get the speaker codecs\n");
 #endif
 	}
 

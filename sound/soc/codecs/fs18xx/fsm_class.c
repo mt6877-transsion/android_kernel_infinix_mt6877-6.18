@@ -16,8 +16,8 @@
 
 static int g_fsm_class_inited;
 
-static ssize_t fsm_re25_calib_show(struct class *class,
-				struct class_attribute *attr, char *buf)
+static ssize_t fsm_re25_calib_show(const struct class *class,
+				const struct class_attribute *attr, char *buf)
 {
 	struct fsm_cal_result result;
 	struct fsm_calib *data;
@@ -31,16 +31,16 @@ static ssize_t fsm_re25_calib_show(struct class *class,
 		data = &result.data[dev];
 		// [addr,re25,errcode]
 		pr_info("%02X,%d,%d", data->addr, data->re25, data->errcode);
-		len += scnprintf(buf + len, PAGE_SIZE, "[%02X,%d,%d]",
+		len += scnprintf(buf + len, PAGE_SIZE - len, "[%02X,%d,%d]",
 				data->addr, data->re25, data->errcode);
 	}
-	len += scnprintf(buf + len, PAGE_SIZE, "\n");
+	len += scnprintf(buf + len, PAGE_SIZE - len, "\n");
 
 	return len;
 }
 
-static ssize_t fsm_re25_calib_store(struct class *class,
-				struct class_attribute *attr, const char *buf, size_t count)
+static ssize_t fsm_re25_calib_store(const struct class *class,
+				const struct class_attribute *attr, const char *buf, size_t count)
 {
 	int value = simple_strtoul(buf, NULL, 0);
 
@@ -49,8 +49,8 @@ static ssize_t fsm_re25_calib_store(struct class *class,
 	return count;
 }
 
-static ssize_t fsm_f0_calib_show(struct class *class,
-				struct class_attribute *attr, char *buf)
+static ssize_t fsm_f0_calib_show(const struct class *class,
+				const struct class_attribute *attr, char *buf)
 {
 	struct fsm_cal_result result;
 	struct fsm_calib *data;
@@ -64,35 +64,35 @@ static ssize_t fsm_f0_calib_show(struct class *class,
 		data = &result.data[dev];
 		// [addr,f0,errcode]
 		pr_info("%02X,%d,%d", data->addr, data->f0, data->errcode);
-		len += scnprintf(buf + len, PAGE_SIZE, "[%02X,%d,%d]",
+		len += scnprintf(buf + len, PAGE_SIZE - len, "[%02X,%d,%d]",
 				data->addr, data->f0, data->errcode);
 	}
-	len += scnprintf(buf + len, PAGE_SIZE, "\n");
+	len += scnprintf(buf + len, PAGE_SIZE - len, "\n");
 
 	return len;
 }
 
-static ssize_t fsm_f0_calib_store(struct class *class,
-				struct class_attribute *attr, const char *buf, size_t len)
+static ssize_t fsm_f0_calib_store(const struct class *class,
+				const struct class_attribute *attr, const char *buf, size_t len)
 {
 	fsm_f0_test();
 	return len;
 }
 
-static ssize_t fsm_reg_show(struct class *class,
-				struct class_attribute *attr, char *buf)
+static ssize_t fsm_reg_show(const struct class *class,
+				const struct class_attribute *attr, char *buf)
 {
 	return scnprintf(buf, PAGE_SIZE, "%s\n", __func__);
 }
 
-static ssize_t fsm_reg_store(struct class *class,
-				struct class_attribute *attr, const char *buf, size_t len)
+static ssize_t fsm_reg_store(const struct class *class,
+				const struct class_attribute *attr, const char *buf, size_t len)
 {
 	return 0;
 }
 
-static ssize_t fsm_dev_info_show(struct class *class,
-				struct class_attribute *attr, char *buf)
+static ssize_t fsm_dev_info_show(const struct class *class,
+				const struct class_attribute *attr, char *buf)
 {
 	fsm_version_t version;
 	struct preset_file *pfile;
@@ -100,37 +100,22 @@ static ssize_t fsm_dev_info_show(struct class *class,
 	int len = 0;
 
 	fsm_get_version(&version);
-	len  = scnprintf(buf + len, PAGE_SIZE, "version: %s\n",
+	len  = scnprintf(buf + len, PAGE_SIZE - len, "version: %s\n",
 			version.code_version);
-	len += scnprintf(buf + len, PAGE_SIZE, "branch : %s\n",
+	len += scnprintf(buf + len, PAGE_SIZE - len, "branch : %s\n",
 			version.git_branch);
-	len += scnprintf(buf + len, PAGE_SIZE, "commit : %s\n",
+	len += scnprintf(buf + len, PAGE_SIZE - len, "commit : %s\n",
 			version.git_commit);
-	len += scnprintf(buf + len, PAGE_SIZE, "date   : %s\n",
+	len += scnprintf(buf + len, PAGE_SIZE - len, "date   : %s\n",
 			version.code_date);
 	pfile = fsm_get_presets();
 	dev_count = (pfile ? pfile->hdr.ndev : 0);
-	len += scnprintf(buf + len, PAGE_SIZE, "device : %d\n",
+	len += scnprintf(buf + len, PAGE_SIZE - len, "device : %d\n",
 			dev_count);
 
 	return len;
 }
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 14, 0))
-static struct class_attribute g_fsm_class_attrs[] = {
-	__ATTR(re25, S_IRUGO|S_IWUSR, fsm_re25_calib_show, fsm_re25_calib_store),
-	__ATTR(f0, S_IRUGO|S_IWUSR, fsm_f0_calib_show, fsm_f0_calib_store),
-	__ATTR(reg, S_IRUGO|S_IWUSR, fsm_reg_show, fsm_reg_store),
-	__ATTR(info, S_IRUGO, fsm_dev_info_show, NULL),
-	__ATTR_NULL
-};
-
-static struct class g_fsm_class = {
-	.name = FSM_DRV_NAME,
-	.class_attrs = g_fsm_class_attrs,
-};
-
-#else
 static CLASS_ATTR_RW(fsm_re25_calib);
 static CLASS_ATTR_RW(fsm_f0_calib);
 static CLASS_ATTR_RW(fsm_reg);
@@ -150,7 +135,6 @@ struct class g_fsm_class = {
 	.name = FSM_DRV_NAME,
 	.class_groups = fsm_class_groups,
 };
-#endif
 
 int fsm_sysfs_init(struct device *dev)
 {

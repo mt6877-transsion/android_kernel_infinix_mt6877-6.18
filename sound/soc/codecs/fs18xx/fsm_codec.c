@@ -19,32 +19,13 @@
 #include <linux/version.h>
 
 /* use hrtimer for bsg monitor */
-#define FSM_USE_HRTIMER
 #define FSM_MONITOR_PEROID (3000) // ms
 
 struct fsm_codec {
-#ifdef FSM_USE_HRTIMER
 	struct hrtimer timer;
 	struct work_struct monitor_work;
 	atomic_t running;
-#else
-	struct workqueue_struct *codec_wq;
-	struct delayed_work codec_monitor;
-#endif
 };
-
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0))
-#define snd_soc_codec              snd_soc_component
-#define snd_soc_add_codec_controls snd_soc_add_component_controls
-#define snd_soc_register_codec     snd_soc_register_component
-#define snd_soc_unregister_codec   snd_soc_unregister_component
-#define snd_soc_codec_driver       snd_soc_component_driver
-#define remove_ret_type void
-#define remove_ret_val
-#else
-#define remove_ret_type int
-#define remove_ret_val (0)
-#endif
 
 /* Supported rates and data formats */
 #define FSM_RATES SNDRV_PCM_RATE_8000_48000
@@ -223,32 +204,6 @@ int fsm_init_put(struct snd_kcontrol *kcontrol,
 	return 0;
 }
 
-#if 0
-static int fsm_show_firmware_status(struct snd_kcontrol *kcontrol,
-			struct snd_ctl_elem_value *ucontrol)
-{
-	//ucontrol->value.integer.value[0] = g_fs16xx_firmware_status;
-	//pr_info("g_fs16xx_firmware_status=%d\n", g_fs16xx_firmware_status);
-	return 0;
-}
-
-static int fsm_load_firmware(struct snd_kcontrol *kcontrol,
-			struct snd_ctl_elem_value *ucontrol)
-{
-	int ret = 0;
-	fsm_config_t *cfg = fsm_get_config();
-	pr_info("%s\n enter\n", __func__);
-
-	ret = fsm_firmware_init(cfg->fw_name);
-	if (ret) {
-		// firmware init fail, it will try in speaker on again
-		pr_info("firmware init fail:%d", ret);
-	}
-
-	return ret;
-}
-#endif
-
 static const struct snd_kcontrol_new fsm_snd_controls[] = {
 	SOC_SINGLE_EXT("FSM_Init", SND_SOC_NOPM, 0, 1, 0,
 			fsm_init_get, fsm_init_put),
@@ -280,22 +235,16 @@ static const struct snd_soc_dapm_route fsm_dapm_routes_common[] = {
 };
 
 static struct snd_soc_dapm_context *snd_soc_fsm_get_dapm(
-		struct snd_soc_codec *codec)
+		struct snd_soc_component *codec)
 {
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 4, 0))
-	return &codec->dapm;
-#elif (LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0))
-	return snd_soc_codec_get_dapm(codec);
-#else
 	return snd_soc_component_get_dapm(codec);
-#endif
 }
 
-static int fsm_add_widgets(struct snd_soc_codec *codec)
+static int fsm_add_widgets(struct snd_soc_component *codec)
 {
 	struct snd_soc_dapm_context *dapm = snd_soc_fsm_get_dapm(codec);
 
-	snd_soc_add_codec_controls(codec, fsm_snd_controls,
+	snd_soc_add_component_controls(codec, fsm_snd_controls,
 				ARRAY_SIZE(fsm_snd_controls));
 	snd_soc_dapm_new_controls(dapm, fsm_dapm_widgets_common,
 				ARRAY_SIZE(fsm_dapm_widgets_common));
@@ -305,7 +254,7 @@ static int fsm_add_widgets(struct snd_soc_codec *codec)
 }
 
 //#if LINUX_VERSION_CODE < KERNEL_VERSION(3,16,0)
-//static struct snd_soc_codec *snd_soc_kcontrol_codec(
+//static struct snd_soc_component *snd_soc_kcontrol_codec(
 //			struct snd_kcontrol *kcontrol)
 //{
 //	return snd_kcontrol_chip(kcontrol);
@@ -334,7 +283,6 @@ static int fsm_startup(struct snd_pcm_substream *substream,
 
 	return ret;
 }
-
 
 static void fsm_shutdown(struct snd_pcm_substream *substream,
 			struct snd_soc_dai *dai)
@@ -412,7 +360,6 @@ static int fsm_hw_params(struct snd_pcm_substream *substream,
 	return 0;
 }
 
-#ifdef FSM_USE_HRTIMER
 static enum hrtimer_restart fsm_timer_callback(struct hrtimer *timer)
 {
 	struct fsm_codec *fsm_codec = g_fsm_codec;
@@ -461,28 +408,14 @@ int fsm_set_codec_monitor(struct fsm_codec *fsm_codec, bool enable)
 	}
 	if (enable) {
 		cfg->skip_monitor = false;
-#ifdef FSM_USE_HRTIMER
 		fsm_set_timer(fsm_codec, true);
-#else
-		if (fsm_codec->codec_wq) {
-			queue_delayed_work(fsm_codec->codec_wq,
-				&fsm_codec->codec_monitor, 5*HZ);
-		}
-#endif
 	} else {
 		cfg->skip_monitor = true;
-#ifdef FSM_USE_HRTIMER
 		fsm_set_timer(fsm_codec, false);
-#else
-		if (delayed_work_pending(&fsm_codec->codec_monitor)) {
-			cancel_delayed_work_sync(&fsm_codec->codec_monitor);
-		}
-#endif
 	}
 
 	return 0;
 }
-#endif
 
 static void fsm_codec_monitor(struct work_struct *work)
 {
@@ -497,14 +430,7 @@ static void fsm_codec_monitor(struct work_struct *work)
 	}
 	fsm_batv_monitor();
 	/* reschedule */
-#ifdef FSM_USE_HRTIMER
 	fsm_set_timer(fsm_codec, true);
-#else
-	if (fsm_codec->codec_wq) {
-		queue_delayed_work(fsm_codec->codec_wq, &fsm_codec->codec_monitor,
-			3*HZ);
-	}
-#endif
 }
 
 static int fsm_mute_stream(struct snd_soc_dai *dai, int mute, int stream)
@@ -526,32 +452,6 @@ static int fsm_mute_stream(struct snd_soc_dai *dai, int mute, int stream)
 
 	return 0;
 }
-
-#ifdef FSM_UNUSED_CODE
-static int fsm_digital_mute(struct snd_soc_dai *dai, int mute)
-{
-	return fsm_mute_stream(dai, mute, SNDRV_PCM_STREAM_PLAYBACK);
-}
-
-static int fsm_trigger(struct snd_pcm_substream *substream,
-			int cmd, struct snd_soc_dai *dai)
-{
-	switch (cmd) {
-	case SNDRV_PCM_TRIGGER_START:
-		break;
-	case SNDRV_PCM_TRIGGER_STOP:
-		break;
-	case SNDRV_PCM_TRIGGER_RESUME:
-	case SNDRV_PCM_TRIGGER_PAUSE_RELEASE:
-	case SNDRV_PCM_TRIGGER_SUSPEND:
-	case SNDRV_PCM_TRIGGER_PAUSE_PUSH:
-		break;
-	default:
-		return -EINVAL;
-	}
-	return 0;
-}
-#endif
 
 static const struct snd_soc_dai_ops fsm_aif_dai_ops = {
 	.startup      = fsm_startup,
@@ -583,15 +483,13 @@ static struct snd_soc_dai_driver fsm_aif_dai[] = {
 			.formats = FSM_FORMATS,
 		},
 		.ops = &fsm_aif_dai_ops,
-		.symmetric_rates = 1,
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0)
+		.symmetric_rate = 1,
 		.symmetric_channels = 1,
-		.symmetric_samplebits = 1,
-#endif
+		.symmetric_sample_bits = 1,
 	},
 };
 
-static int fsm_codec_probe(struct snd_soc_codec *codec)
+static int fsm_codec_probe(struct snd_soc_component *codec)
 {
 	fsm_config_t *cfg = fsm_get_config();
 	struct fsm_codec *fsm_codec;
@@ -609,15 +507,10 @@ static int fsm_codec_probe(struct snd_soc_codec *codec)
 		pr_info("allocate memory fail");
 		return -EINVAL;
 	}
-#ifdef FSM_USE_HRTIMER
 	hrtimer_setup(&fsm_codec->timer, fsm_timer_callback,
 		      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	INIT_WORK(&fsm_codec->monitor_work, fsm_codec_monitor);
 	atomic_set(&fsm_codec->running, 0);
-#else
-	fsm_codec->codec_wq = create_singlethread_workqueue("fs16xx");
-	INIT_DELAYED_WORK(&fsm_codec->codec_monitor, fsm_codec_monitor);
-#endif
 	g_fsm_codec = fsm_codec;
 	pr_info("codec registered");
 
@@ -625,26 +518,20 @@ static int fsm_codec_probe(struct snd_soc_codec *codec)
 	return ret;
 }
 
-static remove_ret_type fsm_codec_remove(struct snd_soc_codec *codec)
+static void fsm_codec_remove(struct snd_soc_component *codec)
 {
 	struct fsm_codec *fsm_codec = g_fsm_codec;
 
 	if (fsm_codec) {
-#ifdef FSM_USE_HRTIMER
 		fsm_set_timer(fsm_codec, false);
-#else
-		cancel_delayed_work_sync(&fsm_codec->codec_monitor);
-		destroy_workqueue(fsm_codec->codec_wq);
-#endif
 		devm_kfree(codec->dev, fsm_codec);
 	}
 	if (codec && fsm_get_pdev() == codec->dev) {
 		fsm_firmware_deinit();
 	}
-	return remove_ret_val;
 }
 
-static struct snd_soc_codec_driver soc_codec_dev_fsm = {
+static struct snd_soc_component_driver soc_codec_dev_fsm = {
 	.probe  = fsm_codec_probe,
 	.remove = fsm_codec_remove,
 };
@@ -664,7 +551,7 @@ int fsm_codec_register(struct device *dev, int id)
 		pr_info("invalid id: %d", id);
 		return -EINVAL;
 	}
-	ret = snd_soc_register_codec(dev, &soc_codec_dev_fsm,
+	ret = snd_soc_register_component(dev, &soc_codec_dev_fsm,
 			&fsm_aif_dai[id], 1);
 	if (ret < 0) {
 		dev_info(dev, "failed to register CODEC DAI: %d", ret);
@@ -684,7 +571,7 @@ void fsm_codec_unregister(struct device *dev)
 	if (!cfg || !cfg->codec_inited) {
 		return;
 	}
-	snd_soc_unregister_codec(dev);
+	snd_soc_unregister_component(dev);
 	cfg->codec_inited--;
 }
 #endif
