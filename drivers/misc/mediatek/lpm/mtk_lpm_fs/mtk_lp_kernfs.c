@@ -24,9 +24,16 @@ struct mtk_lp_kernfs_info {
 
 #define MTK_LP_INFO_SZ	sizeof(struct mtk_lp_kernfs_info)
 
+/* An open file keeps its node active, so the parent cannot go away. */
+static struct kobject *mtk_lp_file_kobj(struct kernfs_node *kn)
+{
+	guard(rcu)();
+	return rcu_dereference(kn->__parent)->priv;
+}
+
 static const struct sysfs_ops *mtk_lp_file_ops(struct kernfs_node *kn)
 {
-	struct kobject *kobj = kn->parent->priv;
+	struct kobject *kobj = mtk_lp_file_kobj(kn);
 
 	if (kn->flags & KERNFS_LOCKDEP)
 		lockdep_assert_held(kn);
@@ -38,7 +45,7 @@ static int __mtk_lp_kernfs_seq_show(struct seq_file *sf,
 {
 	if (v && (v->status & LP_SYSFS_STATUS_READY)) {
 		struct kernfs_open_file *of = sf->private;
-		struct kobject *kobj = of->kn->parent->priv;
+		struct kobject *kobj = mtk_lp_file_kobj(of->kn);
 
 		size_t out_sz = 0, buf_sz = 0;
 		char *buf;
@@ -125,7 +132,7 @@ static ssize_t mtk_lp_kernfs_write(struct kernfs_open_file *of, char *buf,
 			      size_t count, loff_t pos)
 {
 	const struct sysfs_ops *ops = mtk_lp_file_ops(of->kn);
-	struct kobject *kobj = of->kn->parent->priv;
+	struct kobject *kobj = mtk_lp_file_kobj(of->kn);
 
 	if (!ops || !count)
 		return 0;
