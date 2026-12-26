@@ -3196,7 +3196,7 @@ int mtk_layering_rule_ioctl_compat(struct file *file, unsigned int cmd,
 	data.hrt_idx = data32.hrt_idx;
 
 	err = drm_ioctl_kernel(file, mtk_layering_rule_ioctl, &data,
-			DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW);
+			DRM_AUTH | DRM_RENDER_ALLOW);
 	if (err)
 		return err;
 
