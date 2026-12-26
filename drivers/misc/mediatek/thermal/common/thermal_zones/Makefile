@@ -271,6 +271,7 @@ ifeq ($(CONFIG_MACH_MT6877),y)
 obj-$(CONFIG_THERMAL) += mtk_ts_battery.o
 obj-$(CONFIG_THERMAL) += mtk_ts_bts.o
 obj-$(CONFIG_THERMAL) += mtk_ts_btsmdpa.o
+obj-$(CONFIG_THERMAL) += mtk_ts_btsnrpa.o
 obj-$(CONFIG_THERMAL) += mtk_ts_charger_v1.o
 obj-$(CONFIG_THERMAL) += mtk_ts_cpu_noBankv2.o
 obj-$(CONFIG_THERMAL) += mtk_ts_imgsensor.o
