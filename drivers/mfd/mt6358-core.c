@@ -36,10 +36,10 @@
 #define MT6390_CID_CODE		0x9000
 
 static const struct resource mt6359_keys_resources[] = {
-	DEFINE_RES_IRQ(MT6359_IRQ_PWRKEY),
-	DEFINE_RES_IRQ(MT6359_IRQ_HOMEKEY),
-	DEFINE_RES_IRQ(MT6359_IRQ_PWRKEY_R),
-	DEFINE_RES_IRQ(MT6359_IRQ_HOMEKEY_R),
+	DEFINE_RES_IRQ_NAMED(MT6359_IRQ_PWRKEY, "powerkey"),
+	DEFINE_RES_IRQ_NAMED(MT6359_IRQ_HOMEKEY, "homekey"),
+	DEFINE_RES_IRQ_NAMED(MT6359_IRQ_PWRKEY_R, "powerkey_r"),
+	DEFINE_RES_IRQ_NAMED(MT6359_IRQ_HOMEKEY_R, "homekey_r"),
 };
 
 static const struct resource mt6359_accdet_resources[] = {
