@@ -2448,6 +2448,7 @@
 
 	cmdq-test {
 		compatible = "mediatek,cmdq-test";
+		status = "disabled";
 		mediatek,gce = <&gce_mbox>;
 		mmsys_config = <&mmsys_config_clk>;
 		mediatek,gce-subsys = <99>, <SUBSYS_1400XXXX>;
