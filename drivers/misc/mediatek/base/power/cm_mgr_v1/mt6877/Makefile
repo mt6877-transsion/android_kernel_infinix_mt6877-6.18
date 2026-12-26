@@ -19,8 +19,8 @@ ccflags-y += -DMET_USER_EVENT_SUPPORT
 endif
 
 ccflags-y += \
-	-I$(CPUFREQ_ROOT_DIR)/inc \
-	-I$(CPUFREQ_ROOT_DIR)/src/mach/$(CONFIG_MTK_PLATFORM) \
+	-I$(srctree)/drivers/misc/mediatek/cpufreq_v2/inc \
+	-I$(srctree)/drivers/misc/mediatek/cpufreq_v2/src/plat_k6877 \
 	-I$(srctree)/drivers/devfreq \
 	-I$(srctree)/drivers/misc/mediatek/base/power/$(CONFIG_MTK_PLATFORM) \
 	-I$(srctree)/drivers/misc/mediatek/base/power/cm_mgr_v1/ \
