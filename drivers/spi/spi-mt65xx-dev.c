@@ -34,7 +34,7 @@ int secspi_enable_clk(struct spi_device *spidev)
 	struct mtk_spi *ms;
 	int ret = 0;
 
-	master = spidev->master;
+	master = spidev->controller;
 	ms = spi_controller_get_devdata(master);
 	ret = clk_prepare_enable(ms->spi_clk);
 	if (ret)
@@ -53,7 +53,7 @@ void secspi_disable_clk(struct spi_device *spidev)
 	struct spi_controller *master;
 	struct mtk_spi *ms;
 
-	master = spidev->master;
+	master = spidev->controller;
 	ms = spi_controller_get_devdata(master);
 
 	clk_disable_unprepare(ms->spi_clk);
@@ -65,7 +65,7 @@ void mt_spi_disable_master_clk(struct spi_device *spidev)
 {
 	struct mtk_spi *ms;
 
-	ms = spi_controller_get_devdata(spidev->master);
+	ms = spi_controller_get_devdata(spidev->controller);
 
 	clk_disable_unprepare(ms->spi_clk);
 }
@@ -76,7 +76,7 @@ void mt_spi_enable_master_clk(struct spi_device *spidev)
 	int ret;
 	struct mtk_spi *ms;
 
-	ms = spi_controller_get_devdata(spidev->master);
+	ms = spi_controller_get_devdata(spidev->controller);
 
 	ret = clk_prepare_enable(ms->spi_clk);
 }
