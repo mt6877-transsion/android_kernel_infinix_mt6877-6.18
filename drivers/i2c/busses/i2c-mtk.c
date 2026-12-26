@@ -1948,8 +1948,6 @@ static void mt_i2c_remove(struct platform_device *pdev)
 }
 
 
-MODULE_DEVICE_TABLE(of, mt_i2c_match);
-
 void mt_i2c_pll_resume(void)
 {
 
