@@ -169,7 +169,7 @@ obj-$(CONFIG_MTK_MUSB_PHY) += usb20/$(subst ",,$(CONFIG_MTK_PLATFORM))/
 endif
 obj-$(CONFIG_EXTCON_MTK_USB) += extcon/
 obj-$(CONFIG_MTK_DRAM_LOG_STORE) += log_store/
-obj-$(CONFIG_MTK_ECCCI_C2K) += c2k_usb/
+obj-$(CONFIG_MTK_ECCCI_C2K_USB) += c2k_usb/
 obj-$(CONFIG_MTK_USB_TYPEC) += typec/
 obj-$(CONFIG_MTK_MDLA_SUPPORT) += mdla/
 obj-$(CONFIG_MTK_VPU_SUPPORT) += vpu/
