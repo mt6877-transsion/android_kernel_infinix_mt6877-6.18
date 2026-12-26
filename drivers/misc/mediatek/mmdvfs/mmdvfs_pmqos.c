@@ -1961,8 +1961,6 @@ static int mmdvfs_get_step_node(struct device *dev,
 static void mmdvfs_get_larb_node(struct device *dev, u32 larb_id)
 {
 	u32 value, count = 0;
-	const __be32 *p;
-	struct property *prop;
 	char larb_name[MAX_LARB_NAME];
 	s32 ret = 0;
 
@@ -1976,7 +1974,7 @@ static void mmdvfs_get_larb_node(struct device *dev, u32 larb_id)
 	ret = snprintf(larb_name, MAX_LARB_NAME, "larb%d", larb_id);
 	if (ret < 0)
 		pr_notice("snprintf return error, ret:%d, larb_id:%d\n", ret, larb_id);
-	of_property_for_each_u32(dev->of_node, larb_name, prop, p, value) {
+	of_property_for_each_u32(dev->of_node, larb_name, value) {
 		if (count >= MAX_PORT_COUNT) {
 			pr_notice("port size is over (%d)\n", MAX_PORT_COUNT);
 			break;
@@ -2043,7 +2041,6 @@ static int mt6877_mmdvfs_init_bw(struct device *dev)
 {
 	struct device_node *node = dev->of_node;
 	struct property *prop;
-	const __be32 *p;
 	const char *mux_name;
 	char larb_name[MAX_LARB_NAME];
 	u32 i, value, groups = 0, comm_count = 0;
@@ -2054,7 +2051,7 @@ static int mt6877_mmdvfs_init_bw(struct device *dev)
 		goto out;
 
 	cam_larb_size = 0;
-	of_property_for_each_u32(node, CAM_LARB_NODE_NAME, prop, p, value) {
+	of_property_for_each_u32(node, CAM_LARB_NODE_NAME, value) {
 		if (cam_larb_size >= MAX_LARB_COUNT || value >= MAX_LARB_COUNT)
 			goto invalid;
 		cam_larb_ids[cam_larb_size++] = value;
@@ -2063,12 +2060,12 @@ static int mt6877_mmdvfs_init_bw(struct device *dev)
 	    max_ostd <= 0 || max_ostd > 0x3f)
 		goto invalid;
 	max_bw_bound = max_ostd * 256U * 2;
-	of_property_for_each_u32(node, MAX_OSTD_LARB_NODE_NAME, prop, p, value) {
+	of_property_for_each_u32(node, MAX_OSTD_LARB_NODE_NAME, value) {
 		if (value >= MAX_LARB_COUNT)
 			goto invalid;
 		larb_req[value].is_max_ostd = true;
 	}
-	of_property_for_each_u32(node, LARB_NODE_NAME, prop, p, value) {
+	of_property_for_each_u32(node, LARB_NODE_NAME, value) {
 		if (value >= SMI_LARB_NUM)
 			goto invalid;
 		snprintf(larb_name, sizeof(larb_name), "larb%u", value);
@@ -2252,7 +2249,6 @@ static int mmdvfs_probe(struct platform_device *pdev)
 	struct device_node *node = pdev->dev.of_node;
 	struct property *prop;
 	struct mm_freq_config *mm_freq;
-	const __be32 *p;
 	u64 freq_steps[MAX_FREQ_STEP] = {0};
 #ifndef CONFIG_MACH_MT6877
 	const char *mux_name;
@@ -2314,7 +2310,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 
 	WRITE_ONCE(mmdvfs_ready, false);
 	step_size = 0;
-	of_property_for_each_u32(node, VCORE_NODE_NAME, prop, p, value) {
+	of_property_for_each_u32(node, VCORE_NODE_NAME, value) {
 		if (step_size >= MAX_FREQ_STEP) {
 			pr_notice(
 				"vcore_steps is over the MAX_STEP (%d)\n",
@@ -2332,7 +2328,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 		return -EINVAL;
 
 	mux_size = 0;
-	of_property_for_each_u32(node, FMETER_MUX_NODE_NAME, prop, p, value) {
+	of_property_for_each_u32(node, FMETER_MUX_NODE_NAME, value) {
 		if (mux_size >= MAX_MUX_SIZE) {
 			pr_notice(
 				"fmeter_mux_ids is over the MAX_MUX_SIZE (%d)\n",
@@ -2389,7 +2385,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 	}
 
 	cam_larb_size = 0;
-	of_property_for_each_u32(node, CAM_LARB_NODE_NAME, prop, p, value) {
+	of_property_for_each_u32(node, CAM_LARB_NODE_NAME, value) {
 		if (cam_larb_size >= MAX_LARB_COUNT) {
 			pr_notice(
 				"cam_larb is over the MAX_LARB_COUNT (%d)\n",
@@ -2401,7 +2397,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 	}
 
 	of_property_for_each_u32(
-		node, MAX_OSTD_LARB_NODE_NAME, prop, p, value) {
+		node, MAX_OSTD_LARB_NODE_NAME, value) {
 		if (value >= MAX_LARB_COUNT) {
 			pr_notice(
 				"max_ostd_larb (%d) is over the MAX_LARB_COUNT (%d)\n",
@@ -2414,7 +2410,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 	if (max_ostd != UNINITIALIZED_VALUE)
 		max_bw_bound = max_ostd * 256 * 2; /* 256:Write BW, 2: HRT */
 
-	of_property_for_each_u32(node, LARB_NODE_NAME, prop, p, value) {
+	of_property_for_each_u32(node, LARB_NODE_NAME, value) {
 		mmdvfs_get_larb_node(&pdev->dev, value);
 	}
 
