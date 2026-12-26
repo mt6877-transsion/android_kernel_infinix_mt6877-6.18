@@ -1019,10 +1019,8 @@ static int _mt_cpufreq_setup_freqs_table(struct cpufreq_policy *policy,
 
 	p = id_to_cpu_dvfs(_get_cpu_dvfs_id(policy->cpu));
 
-	ret = cpufreq_frequency_table_cpuinfo(policy, p->freq_tbl_for_cpufreq);
-
-	if (!ret)
-		policy->freq_table = p->freq_tbl_for_cpufreq;
+	policy->freq_table = p->freq_tbl_for_cpufreq;
+	ret = cpufreq_frequency_table_cpuinfo(policy);
 
 #ifdef SINGLE_CLUSTER
 	cpufreq_get_cluster_cpus(&cpu_mask, _get_cpu_dvfs_id(policy->cpu));
@@ -1124,7 +1122,7 @@ static int _mt_cpufreq_verify(struct cpufreq_policy_data *policy)
 	if (!p)
 		return -EINVAL;
 
-	ret = cpufreq_frequency_table_verify(policy, p->freq_tbl_for_cpufreq);
+	ret = cpufreq_frequency_table_verify(policy);
 
 	if (!ret) {
 		p->idx_opp_ppm_base = cpu_dvfs_get_idx_by_freq(p, policy->min);
@@ -1159,7 +1157,8 @@ static int _mt_cpufreq_target(struct cpufreq_policy *policy,
 #endif
 
 	new_opp_idx = cpufreq_frequency_table_target(policy, target_freq,
-							relation);
+						     policy->min, policy->max,
+						     relation);
 	if (new_opp_idx >= p->nr_opp_tbl)
 		return -EINVAL;
 
@@ -1361,10 +1360,9 @@ static int _mt_cpufreq_init(struct cpufreq_policy *policy)
 	return ret;
 }
 
-static int _mt_cpufreq_exit(struct cpufreq_policy *policy)
+static void _mt_cpufreq_exit(struct cpufreq_policy *policy)
 {
 	mtk_cpu_thermal_exit(policy);
-	return 0;
 }
 
 static void _mt_cpufreq_register_em(struct cpufreq_policy *policy)
@@ -1414,50 +1412,6 @@ static struct cpufreq_driver _mt_cpufreq_driver = {
 	.name = "mt-cpufreq",
 	.attr = _mt_cpufreq_attr,
 };
-
-
-#if IS_BUILTIN(CONFIG_MEDIATEK_CPU_DVFS)
-int mtk_cpufreq_frequency_table_cpuinfo(struct cpufreq_policy *policy,
-				    struct cpufreq_frequency_table *table)
-#else
-int cpufreq_frequency_table_cpuinfo(struct cpufreq_policy *policy,
-				    struct cpufreq_frequency_table *table)
-#endif
-{
-	struct cpufreq_frequency_table *pos;
-	unsigned int min_freq = ~0;
-	unsigned int max_freq = 0;
-	unsigned int freq;
-
-	cpufreq_for_each_valid_entry(pos, table) {
-		freq = pos->frequency;
-
-		if ((!_mt_cpufreq_driver.boost_enabled)
-		    && (pos->flags & CPUFREQ_BOOST_FREQ))
-			continue;
-
-		pr_debug("table entry %u: %u kHz\n", (int)(pos - table), freq);
-		if (freq < min_freq)
-			min_freq = freq;
-		if (freq > max_freq)
-			max_freq = freq;
-	}
-
-	policy->min = policy->cpuinfo.min_freq = min_freq;
-	policy->max = max_freq;
-	/*
-	 * If the driver has set its own cpuinfo.max_freq above max_freq, leave
-	 * it as is.
-	 */
-	if (policy->cpuinfo.max_freq < max_freq)
-		policy->max = policy->cpuinfo.max_freq = max_freq;
-
-	if (policy->min == ~0)
-		return -EINVAL;
-	else
-		return 0;
-}
-
 
 
 /*
