@@ -4,6 +4,7 @@
  */
 
 #include <linux/kernel.h>
+#include <linux/of.h>
 //#include <linux/err.h>
 #include <linux/string.h>
 #include <linux/of_platform.h>
