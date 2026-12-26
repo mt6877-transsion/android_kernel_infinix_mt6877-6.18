@@ -17,7 +17,7 @@
 #include "mt-plat/mtk_thermal_monitor.h"
 #include <linux/uidgid.h>
 #include <linux/notifier.h>
-#include <linux/fb.h>
+#include <linux/mtk_disp_notify.h>
 #include "mach/mtk_thermal.h"
 #if (CONFIG_MTK_GAUGE_VERSION == 30)
 #include <mt-plat/v1/charger_type.h>
@@ -1175,13 +1175,12 @@ static int _cl_bcct_open(struct inode *inode, struct file *file)
 	return single_open(file, _cl_bcct_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_bcct_fops = {
-	.owner = THIS_MODULE,
-	.open = _cl_bcct_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _cl_bcct_write,
-	.release = single_release,
+static const struct proc_ops _cl_bcct_fops = {
+	.proc_open = _cl_bcct_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _cl_bcct_write,
+	.proc_release = single_release,
 };
 
 static ssize_t _cl_abcct_write(
@@ -1303,13 +1302,12 @@ static int _cl_abcct_open(struct inode *inode, struct file *file)
 	return single_open(file, _cl_abcct_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_abcct_fops = {
-	.owner = THIS_MODULE,
-	.open = _cl_abcct_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _cl_abcct_write,
-	.release = single_release,
+static const struct proc_ops _cl_abcct_fops = {
+	.proc_open = _cl_abcct_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _cl_abcct_write,
+	.proc_release = single_release,
 };
 
 static ssize_t _cl_abcct_lcmoff_write(
@@ -1409,13 +1407,12 @@ static int _cl_abcct_lcmoff_open(struct inode *inode, struct file *file)
 	return single_open(file, _cl_abcct_lcmoff_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_abcct_lcmoff_fops = {
-	.owner = THIS_MODULE,
-	.open = _cl_abcct_lcmoff_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _cl_abcct_lcmoff_write,
-	.release = single_release,
+static const struct proc_ops _cl_abcct_lcmoff_fops = {
+	.proc_open = _cl_abcct_lcmoff_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _cl_abcct_lcmoff_write,
+	.proc_release = single_release,
 };
 
 static void bcct_lcmoff_switch(int onoff)
@@ -1433,31 +1430,30 @@ static void bcct_lcmoff_switch(int onoff)
 	}
 }
 
-static int bcct_lcmoff_fb_notifier_callback(
+static int bcct_lcmoff_disp_notifier_callback(
 struct notifier_block *self, unsigned long event, void *data)
 {
-	struct fb_event *evdata = data;
 	int blank;
 
 	/* skip if it's not a blank event */
-	if ((event != FB_EVENT_BLANK) || (data == NULL))
+	if ((event != MTK_DISP_EVENT_BLANK) || (data == NULL))
 		return 0;
 
 	/* skip if policy is not enable */
 	if (!chrlmt_lcmoff_policy_enable)
 		return 0;
 
-	blank = *(int *)evdata->data;
+	blank = *(int *)data;
 	mtk_cooler_bcct_dprintk("%s: blank = %d, event = %lu\n",
 						__func__, blank, event);
 
 	switch (blank) {
 	/* LCM ON */
-	case FB_BLANK_UNBLANK:
+	case MTK_DISP_BLANK_UNBLANK:
 		bcct_lcmoff_switch(1);
 		break;
 		/* LCM OFF */
-	case FB_BLANK_POWERDOWN:
+	case MTK_DISP_BLANK_POWERDOWN:
 		bcct_lcmoff_switch(0);
 		break;
 	default:
@@ -1467,8 +1463,8 @@ struct notifier_block *self, unsigned long event, void *data)
 	return 0;
 }
 
-static struct notifier_block bcct_lcmoff_fb_notifier = {
-	.notifier_call = bcct_lcmoff_fb_notifier_callback,
+static struct notifier_block bcct_lcmoff_disp_notifier = {
+	.notifier_call = bcct_lcmoff_disp_notifier_callback,
 };
 
 static int _cl_chrlmt_read(struct seq_file *m, void *v)
@@ -1501,12 +1497,11 @@ static int _cl_chrlmt_open(struct inode *inode, struct file *file)
 	return single_open(file, _cl_chrlmt_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_chrlmt_fops = {
-	.owner = THIS_MODULE,
-	.open = _cl_chrlmt_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops _cl_chrlmt_fops = {
+	.proc_open = _cl_chrlmt_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 static int _cl_battery_status_read(struct seq_file *m, void *v)
@@ -1527,12 +1522,11 @@ static int _cl_battery_status_open(struct inode *inode, struct file *file)
 	return single_open(file, _cl_battery_status_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_battery_status_fops = {
-	.owner = THIS_MODULE,
-	.open = _cl_battery_status_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops _cl_battery_status_fops = {
+	.proc_open = _cl_battery_status_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 int mtk_cooler_is_abcct_unlimit(void)
@@ -1626,9 +1620,9 @@ static int __init mtk_cooler_bcct_init(void)
 	if (err)
 		goto err_unreg;
 
-	if (fb_register_client(&bcct_lcmoff_fb_notifier)) {
+	if (mtk_disp_notifier_register("bcct", &bcct_lcmoff_disp_notifier)) {
 		mtk_cooler_bcct_dprintk_always(
-					"%s: register FB client failed!\n",
+					"%s: register display notifier failed!\n",
 					__func__);
 		err = -EINVAL;
 		goto err_unreg;
@@ -1710,7 +1704,7 @@ static void __exit mtk_cooler_bcct_exit(void)
 	mtk_cooler_abcct_unregister_ltf();
 	mtk_cooler_abcct_lcmoff_unregister_ltf();
 
-	fb_unregister_client(&bcct_lcmoff_fb_notifier);
+	mtk_disp_notifier_unregister(&bcct_lcmoff_disp_notifier);
 
 #if (CONFIG_MTK_GAUGE_VERSION == 30)
 	platform_driver_unregister(&mtk_cooler_bcct_driver);
