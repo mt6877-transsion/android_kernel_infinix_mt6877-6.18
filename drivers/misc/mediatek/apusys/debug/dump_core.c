@@ -8,6 +8,7 @@
 #include <linux/mutex.h>
 #include <linux/io.h>
 #include <linux/sched/clock.h>
+#include <linux/vmalloc.h>
 #include <apusys_secure.h>
 #include <apusys_plat.h>
 
