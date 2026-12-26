@@ -46,7 +46,6 @@ struct stCAM_CAL_INFO_STRUCT {
 	 */
 	unsigned int deviceID;
 	unsigned char *pu1Params;
-	enum CAM_CAL_COMMAND command;
 };
 
 struct CAM_CAL_OIS_GYRO_CAL {
@@ -67,7 +66,6 @@ struct COMPAT_stCAM_CAL_INFO_STRUCT {
 	unsigned int sensorID;
 	unsigned int deviceID;
 	compat_uptr_t pu1Params;
-	enum CAM_CAL_COMMAND command;
 };
 #endif
 
