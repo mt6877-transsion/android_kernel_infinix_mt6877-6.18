@@ -5563,6 +5563,16 @@ static void ufshcd_lu_init(struct ufs_hba *hba, struct scsi_device *sdev)
 		hba->dev_info.rpmb_region_size[1] = desc_buf[RPMB_UNIT_DESC_PARAM_REGION1_SIZE];
 		hba->dev_info.rpmb_region_size[2] = desc_buf[RPMB_UNIT_DESC_PARAM_REGION2_SIZE];
 		hba->dev_info.rpmb_region_size[3] = desc_buf[RPMB_UNIT_DESC_PARAM_REGION3_SIZE];
+
+		/* One region of 256 byte blocks before UFS 3.0, in units of 128 KB */
+		if (hba->dev_info.wspecversion < 0x300) {
+			memset(hba->dev_info.rpmb_region_size, 0,
+			       sizeof(hba->dev_info.rpmb_region_size));
+			hba->dev_info.rpmb_region_size[0] =
+				min_t(u64, get_unaligned_be64(desc_buf +
+					RPMB_UNIT_DESC_PARAM_LOGICAL_BLK_COUNT) >> 9,
+				      U8_MAX);
+		}
 	}
 
 
