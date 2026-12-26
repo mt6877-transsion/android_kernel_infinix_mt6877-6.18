@@ -10,6 +10,7 @@
 #include <linux/pm_wakeup.h>
 #include <linux/reboot.h>
 #include <linux/string.h>
+#include <linux/vmalloc.h>
 
 #include "btmtk_define.h"
 #include "btmtk_main.h"
@@ -334,15 +335,9 @@ static void btmtk_main_info_initialize(void)
 	main_info.hci_adv_event_index = HCI_SNOOP_ENTRY_NUM - 1;
 	main_info.hci_acl_index = HCI_SNOOP_ENTRY_NUM - 1;
 
-#ifdef CONFIG_MP_WAKEUP_SOURCE_SYSFS_STAT
 	main_info.fwdump_ws = wakeup_source_register(NULL, "btmtk_fwdump_wakelock");
 	main_info.woble_ws = wakeup_source_register(NULL, "btmtk_woble_wakelock");
 	main_info.eint_ws = wakeup_source_register(NULL, "btevent_eint");
-#else
-	main_info.fwdump_ws = wakeup_source_register("btmtk_fwdump_wakelock");
-	main_info.woble_ws = wakeup_source_register("btmtk_woble_wakelock");
-	main_info.eint_ws = wakeup_source_register("btevent_eint");
-#endif
 
 	main_info.wmt_over_hci_header[0] = HCI_COMMAND_PKT;
 	main_info.wmt_over_hci_header[1] = 0x6F;
