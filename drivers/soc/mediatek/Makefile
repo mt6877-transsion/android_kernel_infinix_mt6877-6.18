@@ -16,7 +16,7 @@ obj-$(CONFIG_MTK_DVFSRC) += mtk-dvfsrc.o
 obj-$(CONFIG_MTK_REGULATOR_COUPLER) += mtk-regulator-coupler.o
 obj-$(CONFIG_MTK_MMSYS) += mtk-mmsys.o
 obj-$(CONFIG_MTK_SVS) += mtk-svs.o
-obj-$(CONFIG_DRM_MEDIATEK) += mtk-mutex.o
+obj-$(CONFIG_MTK_MMSYS) += mtk-mutex.o
 ifneq (,$(filter $(MTK_PLATFORM), mt6768 mt6739 mt6785 mt6853 mt6771 mt6873 mt6877 mt6885))
 obj-$(CONFIG_MTK_PMIC_WRAP) += mtk-pmic-wrap_v1.o
 else
