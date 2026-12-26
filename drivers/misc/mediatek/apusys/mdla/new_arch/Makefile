@@ -54,22 +54,42 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/apusys/midware/1.1/
 
 
 
-# ------------------------------------------------------------------------------
-# GKI : MDLA only
-# ------------------------------------------------------------------------------
-
-src=$(srctree)/drivers/misc/mediatek/apusys/mdla
-ccflags-y += -I$(src)/new_arch
+ccflags-y += -I$(srctree)/$(src)
 
 obj-y += mdla.o
 
-mdla-objs += $(shell cd $(src) && find new_arch -name "*.c" | sed 's/\.c/\.o/g')
-
-
-
-# ------------------------------------------------------------------------------
-# GKI : Copy following description to apusys/Makefile
-# ------------------------------------------------------------------------------
-#   src=$(srctree)/drivers/misc/mediatek/apusys
-#   ccflags-y += -I$(src)/mdla/
-#   apusys-objs += $(shell cd $(src) && find mdla -name "*.c" | sed 's/\.c/\.o/g')
+mdla-y := \
+	common/mdla_cmd_proc.o \
+	common/mdla_driver.o \
+	common/mdla_ioctl.o \
+	common/mdla_main.o \
+	common/mdla_power_ctrl.o \
+	common/mdla_scheduler.o \
+	interface/mdla_cmd_proc_v1_0.o \
+	interface/mdla_cmd_proc_v1_x.o \
+	interface/mdla_cmd_proc_v1_x_sched.o \
+	interface/mdla_cmd_proc_v2_0.o \
+	interface/mdla_cmd_proc_v2_0_hw_sched.o \
+	interface/mdla_cmd_proc_v2_0_sw_sched.o \
+	interface/mdla_power_ctrl_v1_0.o \
+	interface/mdla_power_ctrl_v1_x.o \
+	interface/mdla_power_ctrl_v2_0.o \
+	platform/mdla_plat_device.o \
+	platform/mdla_plat_driver.o \
+	platform/rv/mdla_rv.o \
+	platform/v1_0/mdla_irq_v1_0.o \
+	platform/v1_0/mdla_pmu_v1_0.o \
+	platform/v1_0/mdla_v1_0.o \
+	platform/v1_x/mdla_irq_v1_x.o \
+	platform/v1_x/mdla_pmu_v1_x.o \
+	platform/v1_x/mdla_sched_v1_x.o \
+	platform/v1_x/mdla_v1_x.o \
+	platform/v2_0/mdla_irq_v2_0.o \
+	platform/v2_0/mdla_pmu_v2_0.o \
+	platform/v2_0/mdla_sched_v2_0.o \
+	platform/v2_0/mdla_v2_0.o \
+	utilities/mdla_debug.o \
+	utilities/mdla_ipi.o \
+	utilities/mdla_profile.o \
+	utilities/mdla_trace.o \
+	utilities/mdla_util.o
