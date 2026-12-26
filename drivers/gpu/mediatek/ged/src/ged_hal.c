@@ -3,6 +3,7 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 
+#include <linux/mtk_disp_notify.h>
 #include <linux/version.h>
 #include <linux/io.h>
 #include <linux/mm.h>
@@ -13,7 +14,7 @@
 #include <linux/slab.h>
 #include <linux/proc_fs.h>
 #include <linux/seq_file.h>
-#include <linux/fb.h>
+#include <linux/vmalloc.h>
 #include <mt-plat/mtk_gpu_utility.h>
 
 #include <mtk_gpufreq.h>
@@ -621,26 +622,25 @@ static KOBJ_ATTR_RW(dvfs_loading_mode);
 #endif /* GED_ENABLE_DVFS_LOADING_MODE */
 
 //-----------------------------------------------------------------------------
-static struct notifier_block ged_fb_notifier;
+static struct notifier_block ged_disp_notifier;
 
-static int ged_fb_notifier_callback(struct notifier_block *self,
+static int ged_disp_notifier_callback(struct notifier_block *self,
 	unsigned long event, void *data)
 {
-	struct fb_event *evdata = data;
 	int blank;
 
 	/* If we aren't interested in this event, skip it immediately ... */
-	if (event != FB_EVENT_BLANK)
+	if (event != MTK_DISP_EVENT_BLANK || !data)
 		return 0;
 
-	blank = *(int *)evdata->data;
+	blank = *(int *)data;
 
 	switch (blank) {
-	case FB_BLANK_UNBLANK:
+	case MTK_DISP_BLANK_UNBLANK:
 		g_ui32EventStatus |= GED_EVENT_LCD;
 		ged_dvfs_probe_signal(GED_GAS_SIGNAL_EVENT);
 		break;
-	case FB_BLANK_POWERDOWN:
+	case MTK_DISP_BLANK_POWERDOWN:
 		g_ui32EventStatus &= ~GED_EVENT_LCD;
 		ged_dvfs_probe_signal(GED_GAS_SIGNAL_EVENT);
 		break;
@@ -870,9 +870,9 @@ GED_ERROR ged_hal_init(void)
 	}
 #endif
 
-	ged_fb_notifier.notifier_call = ged_fb_notifier_callback;
-	if (fb_register_client(&ged_fb_notifier))
-		GED_LOGE("Register fb_notifier fail!\n");
+	ged_disp_notifier.notifier_call = ged_disp_notifier_callback;
+	if (mtk_disp_notifier_register("GED", &ged_disp_notifier))
+		GED_LOGE("Register disp_notifier fail!\n");
 
 	return err;
 
