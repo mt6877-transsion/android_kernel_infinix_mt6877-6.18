@@ -184,6 +184,7 @@ enum {
 	Opt_discard,
 	Opt_noheap,
 	Opt_heap,
+	Opt_tran_gc,
 	Opt_user_xattr,
 	Opt_acl,
 	Opt_active_logs,
@@ -316,6 +317,7 @@ static const struct fs_parameter_spec f2fs_param_specs[] = {
 	fsparam_flag_no("discard", Opt_discard),
 	fsparam_flag("no_heap", Opt_noheap),
 	fsparam_flag("heap", Opt_heap),
+	fsparam_flag("tran_gc", Opt_tran_gc),
 	fsparam_flag_no("user_xattr", Opt_user_xattr),
 	fsparam_flag_no("acl", Opt_acl),
 	fsparam_s32("active_logs", Opt_active_logs),
@@ -845,6 +847,9 @@ static int f2fs_parse_param(struct fs_context *fc, struct fs_parameter *param)
 	case Opt_noheap:
 	case Opt_heap:
 		f2fs_warn(NULL, "heap/no_heap options were deprecated");
+		break;
+	case Opt_tran_gc:
+		/* In the fstab of Transsion, the common background GC is used */
 		break;
 #ifdef CONFIG_F2FS_FS_XATTR
 	case Opt_user_xattr:
