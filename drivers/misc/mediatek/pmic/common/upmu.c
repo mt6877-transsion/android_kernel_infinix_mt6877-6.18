@@ -393,7 +393,7 @@ static const struct file_operations pmic_ftm_fops = {
 
 void pmic_ftm_init(void)
 {
-	struct class_device *class_dev = NULL;
+	struct device *class_dev;
 	int ret = 0;
 
 	ret = alloc_chrdev_region(&pmic_devno, 0, 1, PMIC_DEVNAME);
@@ -412,7 +412,7 @@ void pmic_ftm_init(void)
 	pmic_major = MAJOR(pmic_devno);
 	pmic_class = class_create(PMIC_DEVNAME);
 
-	class_dev = (struct class_device *)device_create(pmic_class,
+	class_dev = device_create(pmic_class,
 					NULL, pmic_devno, NULL, PMIC_DEVNAME);
 
 	PMICLOG("[%s] Done\n", __func__);
