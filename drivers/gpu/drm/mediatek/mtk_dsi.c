@@ -13,6 +13,7 @@
 #include <drm/drm_probe_helper.h>
 #include <linux/delay.h>
 #include <linux/clk.h>
+#include <linux/of_device.h>
 #include <linux/sched.h>
 #include <linux/sched/clock.h>
 #include <linux/component.h>
