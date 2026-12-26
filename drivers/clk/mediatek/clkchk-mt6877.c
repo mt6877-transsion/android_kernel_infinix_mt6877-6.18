@@ -14,7 +14,7 @@
 #include "clkchk-mt6877.h"
 #include "clkdbg.h"
 #define TAG			"[clkchk] "
-#define	BUG_ON_CHK_ENABLE	1
+#define	BUG_ON_CHK_ENABLE	0
 
 int __attribute__((weak)) get_sw_req_vcore_opp(void)
 {
