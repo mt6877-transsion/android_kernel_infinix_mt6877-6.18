@@ -5086,6 +5086,10 @@
 		#clock-cells = <1>;
 	};
 
+	connfem: connfem@18000000 {
+		compatible = "mediatek,mt6877-connfem";
+	};
+
 	wifi: wifi@18000000 {
 		compatible = "mediatek,wifi";
 		reg = <0 0x18000000 0 0x700000>;
@@ -7149,6 +7153,7 @@
 #include "mt6315_s6.dtsi"
 #include "mt6315_s3.dtsi"
 #include "mt6359p.dtsi"
+#include "cust_mt6877_connfem.dtsi"
 #include "cust_mt6877_msdc.dtsi"
 #include "mt6877-clkitg.dtsi"
 #include "v1/mt6360_pd.dtsi"
