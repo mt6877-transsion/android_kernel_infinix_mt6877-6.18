@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config TOUCHSCREEN_NT36672C
+	bool "Novatek NT36672C SPI touchscreen"
+	depends on SPI_MT65XX=y && DRM_MEDIATEK=y
+	help
+	  Say Y here to enable the in-cell touch controller of the
+	  Novatek NT36672C panel over SPI, as used on the Infinix X6815C
+	  and X6815D (h777). The controller has no flash, so its firmware
+	  novatek_ts_fw.bin is loaded after boot and on every resume.
