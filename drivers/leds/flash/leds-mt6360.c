@@ -12,14 +12,7 @@
 #include <linux/platform_device.h>
 #include <linux/property.h>
 #include <linux/regmap.h>
-#include <linux/slab.h>
 #include <media/v4l2-flash-led-class.h>
-
-#if IS_ENABLED(CONFIG_MTK_FLASHLIGHT)
-#include <linux/power_supply.h>
-
-#include "flashlight-core.h"
-#endif
 
 enum {
 	MT6360_LED_ISNK1 = 0,
@@ -78,19 +71,6 @@ enum {
 #define MT6360_STRBTO_STEPUS		32000
 #define MT6360_STRBTO_MAXUS		2432000
 
-#if IS_ENABLED(CONFIG_MTK_FLASHLIGHT)
-#define MT6360_FLASHLIGHT_NAME		"flashlights-mt6360"
-#define MT6360_FLASHLIGHT_LEVELS		32
-#define MT6360_FLASHLIGHT_TORCH_LEVELS	16
-
-static const unsigned int mt6360_flashlight_current_ma[] = {
-	25, 50, 75, 100, 125, 150, 175, 200,
-	225, 250, 275, 300, 325, 350, 375, 400,
-	450, 500, 550, 600, 650, 700, 750, 800,
-	850, 900, 950, 1000, 1050, 1100, 1150, 1200,
-};
-#endif
-
 struct mt6360_led {
 	union {
 		struct led_classdev isnk;
@@ -101,14 +81,6 @@ struct mt6360_led {
 	struct mt6360_priv *priv;
 	u32 led_no;
 	enum led_default_state default_state;
-#if IS_ENABLED(CONFIG_MTK_FLASHLIGHT)
-	struct flashlight_device_id flashlight_id;
-	int flashlight_level;
-	int flashlight_torch_level;
-	struct led_classdev flashlight_torch;
-	bool flashlight_registered;
-	bool flashlight_torch_registered;
-#endif
 };
 
 struct mt6360_priv {
@@ -119,15 +91,8 @@ struct mt6360_priv {
 	unsigned int fled_torch_used;
 	unsigned int leds_active;
 	unsigned int leds_count;
-	struct mt6360_led leds[];
+	struct mt6360_led leds[] __counted_by(leds_count);
 };
-
-#if IS_ENABLED(CONFIG_MTK_FLASHLIGHT)
-static DEFINE_MUTEX(mt6360_flashlight_lock);
-static struct mt6360_led *mt6360_flashlight_leds[2];
-static unsigned int mt6360_flashlight_users;
-static bool mt6360_voltage_reduced;
-#endif
 
 static int mt6360_mc_brightness_set(struct led_classdev *lcdev,
 				    enum led_brightness level)
@@ -196,11 +161,10 @@ static int mt6360_torch_brightness_set(struct led_classdev *lcdev,
 	struct mt6360_priv *priv = led->priv;
 	u32 enable_mask = MT6360_TORCHEN_MASK | MT6360_FLCSEN_MASK(led->led_no);
 	u32 val = level ? MT6360_FLCSEN_MASK(led->led_no) : 0;
-	u32 prev, curr;
+	u32 prev = priv->fled_torch_used, curr;
 	int ret;
 
 	mutex_lock(&priv->lock);
-	prev = priv->fled_torch_used;
 
 	/*
 	 * Only one set of flash control logic, use the flag to avoid strobe is
@@ -235,12 +199,6 @@ static int mt6360_torch_brightness_set(struct led_classdev *lcdev,
 		goto unlock;
 
 	priv->fled_torch_used = curr;
-#if IS_ENABLED(CONFIG_MTK_FLASHLIGHT)
-	if (level)
-		/* MTK duties use 25 mA steps; native LED levels use 12.5 mA. */
-		led->flashlight_torch_level = min_t(u32, (level - 1) / 2,
-					 MT6360_FLASHLIGHT_TORCH_LEVELS - 1);
-#endif
 
 unlock:
 	mutex_unlock(&priv->lock);
@@ -282,11 +240,20 @@ static int mt6360_strobe_set(struct led_classdev_flash *fl_cdev, bool state)
 	struct led_flash_setting *s = &fl_cdev->brightness;
 	u32 enable_mask = MT6360_STROBEN_MASK | MT6360_FLCSEN_MASK(led->led_no);
 	u32 val = state ? MT6360_FLCSEN_MASK(led->led_no) : 0;
-	u32 prev, curr;
-	int ret;
+	u32 prev = priv->fled_strobe_used, curr;
+	int ret = 0;
 
 	mutex_lock(&priv->lock);
-	prev = priv->fled_strobe_used;
+
+	/*
+	 * If the state of the upcoming change is the same as the current LED
+	 * device state, then skip the subsequent code to avoid conflict
+	 * with the flow of turning on LED torch mode in V4L2.
+	 */
+	if (state == !!(BIT(led->led_no) & prev)) {
+		dev_info(lcdev->dev, "No change in strobe state [0x%x]\n", prev);
+		goto unlock;
+	}
 
 	/*
 	 * Only one set of flash control logic, use the flag to avoid torch is
@@ -423,415 +390,6 @@ static const struct led_flash_ops mt6360_flash_ops = {
 	.timeout_set = mt6360_timeout_set,
 	.fault_get = mt6360_fault_get,
 };
-
-#if IS_ENABLED(CONFIG_MTK_FLASHLIGHT)
-static int mt6360_flashlight_set_high_voltage(bool enable)
-{
-	union power_supply_propval value = { .intval = enable };
-	struct power_supply *charger;
-	int ret;
-
-	charger = power_supply_get_by_name("mtk-master-charger");
-	if (!charger)
-		return -ENODEV;
-
-	ret = power_supply_set_property(charger,
-					POWER_SUPPLY_PROP_VOLTAGE_MAX, &value);
-	if (!ret)
-		power_supply_changed(charger);
-	power_supply_put(charger);
-
-	return ret;
-}
-
-static void mt6360_flashlight_set_scenario_locked(int scenario)
-{
-	int ret;
-
-	if (scenario & FLASHLIGHT_SCENARIO_CAMERA_MASK) {
-		if (mt6360_voltage_reduced)
-			return;
-
-		ret = mt6360_flashlight_set_high_voltage(false);
-		if (!ret)
-			mt6360_voltage_reduced = true;
-	} else {
-		if (!mt6360_voltage_reduced)
-			return;
-
-		ret = mt6360_flashlight_set_high_voltage(true);
-		if (!ret)
-			mt6360_voltage_reduced = false;
-	}
-}
-
-/* Share the native LED/V4L2 state instead of caching a second enable state. */
-static bool mt6360_flashlight_is_enabled(struct mt6360_led *led, bool *strobe)
-{
-	struct mt6360_priv *priv = led->priv;
-	bool enabled;
-
-	mutex_lock(&priv->lock);
-	*strobe = !!(priv->fled_strobe_used & BIT(led->led_no));
-	enabled = *strobe || (priv->fled_torch_used & BIT(led->led_no));
-	mutex_unlock(&priv->lock);
-
-	return enabled;
-}
-
-static int mt6360_flashlight_disable(struct mt6360_led *led)
-{
-	bool strobe;
-
-	if (!mt6360_flashlight_is_enabled(led, &strobe))
-		return 0;
-	if (strobe)
-		return mt6360_strobe_set(&led->flash, false);
-	return mt6360_torch_brightness_set(&led->flash.led_cdev, LED_OFF);
-}
-
-static int mt6360_flashlight_apply_torch(struct mt6360_led *led, int level)
-{
-	struct led_classdev *lcdev = &led->flash.led_cdev;
-	u32 current_ua = mt6360_flashlight_current_ma[level] * 1000;
-	u32 brightness;
-
-	brightness = (current_ua - MT6360_ITORCH_MINUA) /
-		     MT6360_ITORCH_STEPUA + 1;
-	return mt6360_torch_brightness_set(lcdev,
-					min(brightness, lcdev->max_brightness));
-}
-
-static int mt6360_flashlight_enable(struct mt6360_led *led)
-{
-	struct led_classdev_flash *flash = &led->flash;
-	u32 current_ua;
-	bool strobe;
-
-	if (mt6360_flashlight_is_enabled(led, &strobe))
-		return 0;
-
-	current_ua = mt6360_flashlight_current_ma[led->flashlight_level] * 1000;
-	if (led->flashlight_level < MT6360_FLASHLIGHT_TORCH_LEVELS)
-		return mt6360_flashlight_apply_torch(led, led->flashlight_level);
-
-	flash->brightness.val = clamp_val(current_ua, flash->brightness.min,
-					 flash->brightness.max);
-	return mt6360_strobe_set(flash, true);
-}
-
-static int mt6360_flashlight_set_level(struct mt6360_led *led, int level)
-{
-	bool enabled, strobe;
-	int ret;
-
-	level = clamp(level, 0, MT6360_FLASHLIGHT_LEVELS - 1);
-	enabled = mt6360_flashlight_is_enabled(led, &strobe);
-	if (enabled && !strobe && level < MT6360_FLASHLIGHT_TORCH_LEVELS) {
-		/* A strength change must not cycle the torch off and on. */
-		ret = mt6360_flashlight_apply_torch(led, level);
-		if (!ret)
-			led->flashlight_level = level;
-		return ret;
-	}
-	if (enabled) {
-		ret = mt6360_flashlight_disable(led);
-		if (ret)
-			return ret;
-	}
-
-	led->flashlight_level = level;
-	if (level < MT6360_FLASHLIGHT_TORCH_LEVELS) {
-		mutex_lock(&led->priv->lock);
-		led->flashlight_torch_level = level;
-		mutex_unlock(&led->priv->lock);
-	}
-	return enabled ? mt6360_flashlight_enable(led) : 0;
-}
-
-static int mt6360_flashlight_open(void)
-{
-	mutex_lock(&mt6360_flashlight_lock);
-	mt6360_flashlight_users++;
-	mutex_unlock(&mt6360_flashlight_lock);
-
-	return 0;
-}
-
-static int mt6360_flashlight_release(void)
-{
-	mutex_lock(&mt6360_flashlight_lock);
-	if (mt6360_flashlight_users)
-		mt6360_flashlight_users--;
-	if (!mt6360_flashlight_users && mt6360_voltage_reduced)
-		mt6360_flashlight_set_scenario_locked(
-			FLASHLIGHT_SCENARIO_FLASHLIGHT);
-	mutex_unlock(&mt6360_flashlight_lock);
-
-	return 0;
-}
-
-static int mt6360_flashlight_ioctl(unsigned int cmd, unsigned long arg)
-{
-	struct flashlight_dev_arg *flash_arg = (void *)arg;
-	struct mt6360_led *led;
-	u64 timeout_us;
-	u32 fault;
-	int level, ret = 0;
-
-	if (!flash_arg || flash_arg->channel < 0 ||
-	    flash_arg->channel >= ARRAY_SIZE(mt6360_flashlight_leds))
-		return -EINVAL;
-
-	mutex_lock(&mt6360_flashlight_lock);
-	led = mt6360_flashlight_leds[flash_arg->channel];
-	if (!led) {
-		ret = -ENODEV;
-		goto out_unlock;
-	}
-
-	switch (cmd) {
-	case FLASH_IOC_SET_TIME_OUT_TIME_MS:
-		if (flash_arg->arg <= 0)
-			break;
-		timeout_us = (u64)flash_arg->arg * USEC_PER_MSEC;
-		timeout_us = clamp_t(u64, timeout_us,
-				     led->flash.timeout.min,
-				     led->flash.timeout.max);
-		led->flash.timeout.val = timeout_us;
-		ret = mt6360_timeout_set(&led->flash, timeout_us);
-		break;
-	case FLASH_IOC_SET_DUTY:
-		ret = mt6360_flashlight_set_level(led, flash_arg->arg);
-		break;
-	case FLASH_IOC_SET_SCENARIO:
-		mt6360_flashlight_set_scenario_locked(flash_arg->arg);
-		break;
-	case FLASH_IOC_SET_ONOFF:
-		if (flash_arg->arg)
-			ret = mt6360_flashlight_enable(led);
-		else
-			ret = mt6360_flashlight_disable(led);
-		break;
-	case FLASH_IOC_IS_CHARGER_READY:
-	case FLASH_IOC_IS_HARDWARE_READY:
-		flash_arg->arg = FLASHLIGHT_CHARGER_READY;
-		break;
-	case FLASH_IOC_GET_DUTY_NUMBER:
-		flash_arg->arg = MT6360_FLASHLIGHT_LEVELS;
-		break;
-	case FLASH_IOC_GET_MAX_TORCH_DUTY:
-		flash_arg->arg = MT6360_FLASHLIGHT_TORCH_LEVELS - 1;
-		break;
-	case FLASH_IOC_GET_CURRENT_TORCH_DUTY:
-		mutex_lock(&led->priv->lock);
-		flash_arg->arg = led->flashlight_torch_level;
-		mutex_unlock(&led->priv->lock);
-		break;
-	case FLASH_IOC_GET_PRE_ON_TIME_MS:
-	case FLASH_IOC_GET_PRE_ON_TIME_MS_DUTY:
-		flash_arg->arg = 0;
-		break;
-	case FLASH_IOC_GET_DUTY_CURRENT:
-		level = clamp(flash_arg->arg, 0,
-			      MT6360_FLASHLIGHT_LEVELS - 1);
-		flash_arg->arg = mt6360_flashlight_current_ma[level];
-		break;
-	case FLASH_IOC_GET_HW_TIMEOUT:
-		flash_arg->arg = led->flash.timeout.val / USEC_PER_MSEC;
-		break;
-	case FLASH_IOC_GET_HW_FAULT:
-	case FLASH_IOC_GET_HW_FAULT2:
-		ret = mt6360_fault_get(&led->flash, &fault);
-		if (!ret)
-			flash_arg->arg = fault;
-		break;
-	default:
-		ret = -ENOTTY;
-		break;
-	}
-
-out_unlock:
-	mutex_unlock(&mt6360_flashlight_lock);
-	return ret;
-}
-
-static ssize_t mt6360_flashlight_strobe_store(struct flashlight_arg arg)
-{
-	struct mt6360_led *led;
-	int ret;
-
-	if (arg.channel < 0 ||
-	    arg.channel >= ARRAY_SIZE(mt6360_flashlight_leds))
-		return -EINVAL;
-
-	mutex_lock(&mt6360_flashlight_lock);
-	led = mt6360_flashlight_leds[arg.channel];
-	if (!led) {
-		ret = -ENODEV;
-		goto out_unlock;
-	}
-
-	ret = mt6360_flashlight_disable(led);
-	if (ret)
-		goto out_unlock;
-	led->flashlight_level = clamp(arg.level, 0,
-				      MT6360_FLASHLIGHT_LEVELS - 1);
-	ret = mt6360_flashlight_enable(led);
-
-out_unlock:
-	mutex_unlock(&mt6360_flashlight_lock);
-	if (ret)
-		return ret;
-
-	if (arg.dur > 0)
-		msleep(arg.dur);
-
-	mutex_lock(&mt6360_flashlight_lock);
-	ret = mt6360_flashlight_disable(led);
-	mutex_unlock(&mt6360_flashlight_lock);
-
-	return ret;
-}
-
-static int mt6360_flashlight_set_driver(int set)
-{
-	return 0;
-}
-
-static struct flashlight_operations mt6360_flashlight_ops = {
-	.flashlight_open = mt6360_flashlight_open,
-	.flashlight_release = mt6360_flashlight_release,
-	.flashlight_ioctl = mt6360_flashlight_ioctl,
-	.flashlight_strobe_store = mt6360_flashlight_strobe_store,
-	.flashlight_set_driver = mt6360_flashlight_set_driver,
-};
-
-static int mt6360_flashlight_torch_set(struct led_classdev *cdev,
-				     enum led_brightness brightness)
-{
-	struct mt6360_led *led =
-		container_of(cdev, struct mt6360_led, flashlight_torch);
-	int ret;
-
-	mutex_lock(&mt6360_flashlight_lock);
-	if (brightness == LED_OFF) {
-		ret = mt6360_flashlight_disable(led);
-	} else {
-		ret = mt6360_flashlight_set_level(led,
-			clamp_t(int, brightness, 1,
-				MT6360_FLASHLIGHT_TORCH_LEVELS - 1));
-		if (!ret)
-			ret = mt6360_flashlight_enable(led);
-	}
-	mutex_unlock(&mt6360_flashlight_lock);
-	return ret;
-}
-
-static enum led_brightness mt6360_flashlight_torch_get(struct led_classdev *cdev)
-{
-	struct mt6360_led *led =
-		container_of(cdev, struct mt6360_led, flashlight_torch);
-	struct mt6360_priv *priv = led->priv;
-	enum led_brightness brightness = LED_OFF;
-
-	mutex_lock(&priv->lock);
-	if (priv->fled_torch_used & BIT(led->led_no))
-		brightness = led->flashlight_torch_level;
-	mutex_unlock(&priv->lock);
-	return brightness;
-}
-
-static int mt6360_flashlight_register(struct mt6360_led *led)
-{
-	int channel = led->led_no - MT6360_LED_FLASH1;
-	int ret;
-
-	if (channel < 0 || channel >= ARRAY_SIZE(mt6360_flashlight_leds))
-		return -EINVAL;
-
-	led->flashlight_id.type = 0;
-	led->flashlight_id.ct = channel;
-	led->flashlight_id.part = 0;
-	led->flashlight_id.channel = channel;
-	led->flashlight_id.decouple = 0;
-	led->flashlight_torch_level = 6;
-	strscpy(led->flashlight_id.name, MT6360_FLASHLIGHT_NAME,
-		sizeof(led->flashlight_id.name));
-
-	mutex_lock(&mt6360_flashlight_lock);
-	if (mt6360_flashlight_leds[channel]) {
-		mutex_unlock(&mt6360_flashlight_lock);
-		return -EBUSY;
-	}
-	mt6360_flashlight_leds[channel] = led;
-	mutex_unlock(&mt6360_flashlight_lock);
-
-	ret = flashlight_dev_register_by_device_id(&led->flashlight_id,
-						    &mt6360_flashlight_ops);
-	if (ret) {
-		mutex_lock(&mt6360_flashlight_lock);
-		mt6360_flashlight_leds[channel] = NULL;
-		mutex_unlock(&mt6360_flashlight_lock);
-		return ret;
-	}
-
-	led->flashlight_registered = true;
-	led->flashlight_torch.name = devm_kasprintf(led->priv->dev, GFP_KERNEL,
-						   "torch-light%d", channel);
-	if (!led->flashlight_torch.name) {
-		ret = -ENOMEM;
-		goto unregister_flashlight;
-	}
-	led->flashlight_torch.max_brightness = MT6360_FLASHLIGHT_TORCH_LEVELS - 1;
-	led->flashlight_torch.brightness_set_blocking = mt6360_flashlight_torch_set;
-	led->flashlight_torch.brightness_get = mt6360_flashlight_torch_get;
-	ret = devm_led_classdev_register(led->priv->dev, &led->flashlight_torch);
-	if (ret)
-		goto unregister_flashlight;
-	led->flashlight_torch_registered = true;
-	return 0;
-
-unregister_flashlight:
-	flashlight_dev_unregister_by_device_id(&led->flashlight_id);
-	mutex_lock(&mt6360_flashlight_lock);
-	mt6360_flashlight_leds[channel] = NULL;
-	led->flashlight_registered = false;
-	mutex_unlock(&mt6360_flashlight_lock);
-	return ret;
-}
-
-static void mt6360_flashlight_unregister(struct mt6360_led *led)
-{
-	int channel = led->led_no - MT6360_LED_FLASH1;
-
-	if (!led->flashlight_registered)
-		return;
-
-	if (led->flashlight_torch_registered) {
-		devm_led_classdev_unregister(led->priv->dev, &led->flashlight_torch);
-		led->flashlight_torch_registered = false;
-	}
-	flashlight_dev_unregister_by_device_id(&led->flashlight_id);
-
-	mutex_lock(&mt6360_flashlight_lock);
-	mt6360_flashlight_disable(led);
-	if (channel >= 0 && channel < ARRAY_SIZE(mt6360_flashlight_leds) &&
-	    mt6360_flashlight_leds[channel] == led)
-		mt6360_flashlight_leds[channel] = NULL;
-	led->flashlight_registered = false;
-	mutex_unlock(&mt6360_flashlight_lock);
-}
-#else
-static int mt6360_flashlight_register(struct mt6360_led *led)
-{
-	return 0;
-}
-
-static void mt6360_flashlight_unregister(struct mt6360_led *led)
-{
-}
-#endif
 
 static int mt6360_isnk_init_default_state(struct mt6360_led *led)
 {
@@ -1046,14 +604,6 @@ static int mt6360_led_register(struct device *parent, struct mt6360_led *led,
 				led->led_no);
 			return PTR_ERR(led->v4l2_flash);
 		}
-
-		ret = mt6360_flashlight_register(led);
-		if (ret) {
-			dev_err(parent,
-				"Failed to register %d with flashlight core\n",
-				led->led_no);
-			return ret;
-		}
 	}
 
 	return 0;
@@ -1226,7 +776,6 @@ static void mt6360_v4l2_flash_release(struct mt6360_priv *priv)
 	for (i = 0; i < priv->leds_count; i++) {
 		struct mt6360_led *led = priv->leds + i;
 
-		mt6360_flashlight_unregister(led);
 		if (led->v4l2_flash)
 			v4l2_flash_release(led->v4l2_flash);
 	}
