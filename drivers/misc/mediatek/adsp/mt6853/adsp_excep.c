@@ -543,7 +543,7 @@ static inline ssize_t suppress_ee_store(struct device *dev,
 }
 DEVICE_ATTR_WO(suppress_ee);
 
-static struct bin_attribute *adsp_excep_bin_attrs[] = {
+static const struct bin_attribute *const adsp_excep_bin_attrs[] = {
 	&bin_attr_adsp_dump,
 	&bin_attr_adsp_dump_ke,
 	&bin_attr_adsp_dump_log,
