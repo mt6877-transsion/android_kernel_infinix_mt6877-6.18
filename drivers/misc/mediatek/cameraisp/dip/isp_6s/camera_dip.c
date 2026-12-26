@@ -13,6 +13,7 @@
 /* MET: define to enable MET*/
 
 //#include <error_test.h>
+#include <linux/page-flags.h>
 #include <linux/types.h>
 #include <linux/device.h>
 #include <linux/cdev.h>
