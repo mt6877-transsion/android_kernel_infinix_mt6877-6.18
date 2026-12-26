@@ -585,7 +585,6 @@ static void clk_buf_ctrl_internal(enum clk_buf_id id, enum clk_buf_onff onoff)
 
 	mutex_unlock(&clk_buf_ctrl_lock);
 }
-EXPORT_SYMBOL(clk_buf_ctrl_internal);
 
 static void pmic_clk_buf_ctrl(enum CLK_BUF_SWCTRL_STATUS_T *status)
 {
