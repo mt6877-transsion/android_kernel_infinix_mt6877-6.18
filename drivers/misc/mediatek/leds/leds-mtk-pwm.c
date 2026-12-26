@@ -8,7 +8,6 @@
 #include <linux/err.h>
 #include <linux/kernel.h>
 #include <linux/leds.h>
-#include <linux/leds_pwm.h>
 #include <linux/module.h>
 #include <linux/of_platform.h>
 #include <linux/platform_device.h>
@@ -49,6 +48,14 @@ struct led_desp {
 struct leds_desp_info {
 	int lens;
 	struct led_desp *leds[0];
+};
+
+struct led_pwm {
+	const char *name;
+	const char *default_trigger;
+	u8 active_low;
+	unsigned int max_brightness;
+	unsigned int pwm_period_ns;
 };
 
 struct led_pwm_info {
@@ -351,8 +358,8 @@ static int led_pwm_config_add(struct device *dev,
 	int ret = 0;
 
 	if (leds_np != NULL)
-		s_led->info.pwm = devm_of_pwm_get(dev, leds_np,
-			s_led->info.config.name);
+		s_led->info.pwm = devm_fwnode_pwm_get(dev,
+			of_fwnode_handle(leds_np), s_led->info.config.name);
 	else
 		s_led->info.pwm = devm_pwm_get(dev, s_led->info.config.name);
 	if (IS_ERR(s_led->info.pwm)) {
