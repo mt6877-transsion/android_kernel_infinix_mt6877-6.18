@@ -57,7 +57,6 @@ struct cluster_data {
 	int core_min;
 	int core_max;
 };
-static int *cpu_isolation[CPU_ISO_MAX_KIR];
 
 static struct cluster_data core_set[CPU_ISO_MAX_KIR][MAX_CLUSTER_COUNT];
 static struct cluster_data default_core_set[MAX_CLUSTER_COUNT];
@@ -450,52 +449,7 @@ static int perfmgr_perfmgr_log_proc_show(struct seq_file *m, void *v)
 	return 0;
 }
 
-void update_isolation_cpu(int kicker, int enable, int cpu)
-{
-	int i, final = -1;
-
-	mutex_lock(&isolate_lock);
-
-	if (kicker < 0 || kicker >= CPU_ISO_MAX_KIR) {
-		pr_debug("kicker:%d, error\n", kicker);
-		mutex_unlock(&isolate_lock);
-		return;
-	}
-
-	if (cpu < 0 || cpu >= num_cpu) {
-		pr_debug("cpu:%d, error\n", cpu);
-		mutex_unlock(&isolate_lock);
-		return;
-	}
-
-	if (enable == cpu_isolation[kicker][cpu]) {
-		mutex_unlock(&isolate_lock);
-		return;
-	}
-
-	cpu_isolation[kicker][cpu] = enable;
-
-	for (i = 0; i < CPU_ISO_MAX_KIR; i++) {
-		if (cpu_isolation[i][cpu] == 0) {
-			final = 0;
-			break;
-		} else if (cpu_isolation[i][cpu] == 1)
-			final = 1;
-	}
-
-#ifdef CONFIG_TRACING
-	perfmgr_trace_count(enable, "cpu_ctrl_isolation_%d_%d", kicker, cpu);
-#endif
-
-	if (final > 0)
-		sched_isolate_cpu(cpu);
-	else
-		sched_unisolate_cpu(cpu);
-
-	mutex_unlock(&isolate_lock);
-}
-EXPORT_SYMBOL(update_isolation_cpu);
-
+#ifdef CONFIG_MTK_CORE_CTL
 static ssize_t perfmgr_perfserv_iso_cpu_proc_write(struct file *filp,
 		const char __user *ubuf, size_t cnt, loff_t *pos)
 {
@@ -508,7 +462,6 @@ static ssize_t perfmgr_perfserv_iso_cpu_proc_write(struct file *filp,
 	perfserv_isolation_cpu = data;
 	cid = 0;
 
-#ifdef CONFIG_MTK_CORE_CTL
 	isolation_used[CPU_ISO_KIR_PERF_ISO] = (data > 0) ? 1 : 0;
 
 	for_each_perfmgr_clusters(i) {
@@ -532,14 +485,6 @@ static ssize_t perfmgr_perfserv_iso_cpu_proc_write(struct file *filp,
 		update_cpu_core_limit(CPU_ISO_KIR_PERF_ISO, i,
 			core_set[CPU_ISO_KIR_PERF_ISO][i].core_min,
 			core_set[CPU_ISO_KIR_PERF_ISO][i].core_max);
-#else
-	for (i = 0; i < num_cpu; i++) {
-		if ((perfserv_isolation_cpu & (1 << i)) > 0)
-			update_isolation_cpu(CPU_ISO_KIR_PERF_ISO, 1, i);
-		else
-			update_isolation_cpu(CPU_ISO_KIR_PERF_ISO, -1, i);
-	}
-#endif
 
 	return cnt;
 }
@@ -550,6 +495,7 @@ static int perfmgr_perfserv_iso_cpu_proc_show(struct seq_file *m, void *v)
 		seq_printf(m, "0x%x\n", perfserv_isolation_cpu);
 	return 0;
 }
+#endif
 
 static ssize_t perfmgr_perfserv_core_proc_write(struct file *filp
 		, const char __user *ubuf, size_t cnt, loff_t *pos)
@@ -662,7 +608,9 @@ PROC_FOPS_RW(perfserv_freq);
 PROC_FOPS_RW(boot_freq);
 PROC_FOPS_RO(current_freq);
 PROC_FOPS_RW(perfmgr_log);
+#ifdef CONFIG_MTK_CORE_CTL
 PROC_FOPS_RW(perfserv_iso_cpu);
+#endif
 PROC_FOPS_RW(perfserv_core);
 PROC_FOPS_RW(perfserv_all_cpu_deisolated);
 
@@ -683,7 +631,9 @@ int cpu_ctrl_init(struct proc_dir_entry *parent)
 		PROC_ENTRY(boot_freq),
 		PROC_ENTRY(current_freq),
 		PROC_ENTRY(perfmgr_log),
+#ifdef CONFIG_MTK_CORE_CTL
 		PROC_ENTRY(perfserv_iso_cpu),
+#endif
 		PROC_ENTRY(perfserv_core),
 		PROC_ENTRY(perfserv_all_cpu_deisolated),
 	};
@@ -741,10 +691,6 @@ int cpu_ctrl_init(struct proc_dir_entry *parent)
 
 	num_cpu = num_possible_cpus();
 	for (i = 0; i < CPU_ISO_MAX_KIR; i++) {
-		cpu_isolation[i] = kcalloc(num_cpu, sizeof(int),
-					GFP_KERNEL);
-		for (j = 0; j < num_cpu; j++)
-			cpu_isolation[i][j] = -1;
 		isolation_used[i] = 0;
 
 		for_each_perfmgr_clusters(j) {
@@ -785,8 +731,6 @@ void cpu_ctrl_exit(void)
 	kfree(policy_mask);
 	for (i = 0; i < CPU_MAX_KIR; i++)
 		kfree(freq_set[i]);
-	for (i = 0; i < CPU_ISO_MAX_KIR; i++)
-		kfree(cpu_isolation[i]);
 
 #ifdef CONFIG_MTK_CPU_CTRL_CFP
 	if (!cfp_init_ret)
