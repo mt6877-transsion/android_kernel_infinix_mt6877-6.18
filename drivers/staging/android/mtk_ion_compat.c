@@ -1140,9 +1140,7 @@ static int mtk_ion_compat_probe(struct platform_device *pdev)
 	ret = dma_set_mask_and_coherent(dev, DMA_BIT_MASK(34));
 	if (ret)
 		return dev_err_probe(dev, ret, "failed to set 34-bit DMA mask\n");
-	ret = dma_set_max_seg_size(dev, UINT_MAX);
-	if (ret)
-		return dev_err_probe(dev, ret, "failed to set DMA segment size\n");
+	dma_set_max_seg_size(dev, UINT_MAX);
 
 	domain = iommu_get_domain_for_dev(dev);
 	if (!domain)
@@ -1239,9 +1237,7 @@ static int mtk_ion_video_probe(struct platform_device *pdev)
 	ret = dma_set_mask_and_coherent(dev, DMA_BIT_MASK(34));
 	if (ret)
 		return ret;
-	ret = dma_set_max_seg_size(dev, UINT_MAX);
-	if (ret)
-		return ret;
+	dma_set_max_seg_size(dev, UINT_MAX);
 	ret = mtk_ion_check_aperture(dev, MTK_VIDEO_IOVA_BASE,
 				     MTK_VIDEO_IOVA_END);
 	if (ret)
