@@ -43,11 +43,6 @@ mali_kbase-y := \
 	hwcnt/mali_kbase_hwcnt_types.o \
 	hwcnt/mali_kbase_hwcnt_virtualizer.o \
 	hwcnt/mali_kbase_hwcnt_watchdog_if_timer.o \
-	ipa/backend/mali_kbase_ipa_counter_common_jm.o \
-	ipa/backend/mali_kbase_ipa_counter_jm.o \
-	ipa/mali_kbase_ipa.o \
-	ipa/mali_kbase_ipa_debugfs.o \
-	ipa/mali_kbase_ipa_simple.o \
 	mali_kbase_as_fault_debugfs.o \
 	mali_kbase_cache_policy.o \
 	mali_kbase_ccswe.o \
@@ -131,8 +126,6 @@ ccflags-y += -I$(src)/hw_access
 ccflags-y += -I$(src)/hw_access/regmap
 ccflags-y += -I$(src)/hwcnt
 ccflags-y += -I$(src)/hwcnt/backend
-ccflags-y += -I$(src)/ipa
-ccflags-y += -I$(src)/ipa/backend
 ccflags-y += -I$(src)/mmu
 ccflags-y += -I$(src)/mmu/backend
 ccflags-y += -I$(src)/thirdparty
