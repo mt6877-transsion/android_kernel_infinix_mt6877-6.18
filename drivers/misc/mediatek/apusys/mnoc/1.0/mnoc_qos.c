@@ -1043,7 +1043,7 @@ void apu_qos_boost_start(void)
 		MTK_PM_QOS_DDR_OPP_DEFAULT_VALUE) {
 		apu_qos_boost_ddr_opp = 0;
 		mtk_pm_qos_update_request(&apu_qos_ddr_req, 1);
-		pm_qos_update_request(&apu_qos_cpu_dma_req, 2);
+		cpu_latency_qos_update_request(&apu_qos_cpu_dma_req, 2);
 #ifdef APU_QOS_IPUIF_ADJUST
 		apu_bw_vcore_opp = 2;
 		apu_qos_set_vcore(vcore_opp_map[apu_bw_vcore_opp]);
@@ -1066,8 +1066,8 @@ void apu_qos_boost_end(void)
 			MTK_PM_QOS_DDR_OPP_DEFAULT_VALUE;
 		mtk_pm_qos_update_request(&apu_qos_ddr_req,
 			MTK_PM_QOS_DDR_OPP_DEFAULT_VALUE);
-		pm_qos_update_request(&apu_qos_cpu_dma_req,
-			PM_QOS_CPU_DMA_LAT_DEFAULT_VALUE);
+		cpu_latency_qos_update_request(&apu_qos_cpu_dma_req,
+			PM_QOS_DEFAULT_VALUE);
 	}
 #endif
 	LOG_DEBUG("-\n");
@@ -1111,8 +1111,8 @@ void apu_qos_counter_init(struct device *dev)
 	mutex_init(&apu_qos_boost_mtx);
 	mtk_pm_qos_add_request(&apu_qos_ddr_req, MTK_PM_QOS_DDR_OPP,
 		MTK_PM_QOS_DDR_OPP_DEFAULT_VALUE);
-	pm_qos_add_request(&apu_qos_cpu_dma_req, PM_QOS_CPU_DMA_LATENCY,
-		PM_QOS_CPU_DMA_LAT_DEFAULT_VALUE);
+	cpu_latency_qos_add_request(&apu_qos_cpu_dma_req,
+		PM_QOS_DEFAULT_VALUE);
 	apu_qos_boost_ddr_opp = MTK_PM_QOS_DDR_OPP_DEFAULT_VALUE;
 #endif
 
@@ -1172,9 +1172,9 @@ void apu_qos_counter_destroy(struct device *dev)
 	mtk_pm_qos_update_request(&apu_qos_ddr_req,
 		MTK_PM_QOS_DDR_OPP_DEFAULT_VALUE);
 	mtk_pm_qos_remove_request(&apu_qos_ddr_req);
-	pm_qos_update_request(&apu_qos_cpu_dma_req,
-		PM_QOS_CPU_DMA_LAT_DEFAULT_VALUE);
-	pm_qos_remove_request(&apu_qos_cpu_dma_req);
+	cpu_latency_qos_update_request(&apu_qos_cpu_dma_req,
+		PM_QOS_DEFAULT_VALUE);
+	cpu_latency_qos_remove_request(&apu_qos_cpu_dma_req);
 #endif
 
 	LOG_DEBUG("-\n");
