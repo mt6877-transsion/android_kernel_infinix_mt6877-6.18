@@ -2901,11 +2901,8 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi,
 	}
 
 	if (dsi->panel) {
-		if ((!dsi->doze_enabled || force_lcm_update)
-			&& drm_panel_prepare(dsi->panel)) {
-			DDPPR_ERR("failed to prepare the panel\n");
-			return;
-		}
+		if (!dsi->doze_enabled || force_lcm_update)
+			drm_panel_prepare(dsi->panel);
 #ifdef CONFIG_MI_DISP_ESD_CHECK
 		if (dsi->ddp_comp.mtk_crtc && dsi->ddp_comp.mtk_crtc->mi_esd_ctx) {
 			dsi->ddp_comp.mtk_crtc->mi_esd_ctx->panel_init = true;
@@ -3001,10 +2998,7 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi,
 		mtk_dsi_start(dsi);
 
 	if (dsi->panel) {
-		if (drm_panel_enable(dsi->panel)) {
-			DDPPR_ERR("failed to enable the panel\n");
-			goto err_dsi_power_off;
-		}
+		drm_panel_enable(dsi->panel);
 
 #ifdef CONFIG_MI_DISP_ESD_CHECK
 		if (!new_doze_state)
@@ -3039,10 +3033,6 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi,
 	mi_disp_feature_event_notify_by_type(mi_get_disp_id("primary"),
 		MI_DISP_EVENT_POWER, sizeof(blank), blank);
 #endif
-	return;
-err_dsi_power_off:
-	mtk_dsi_stop(dsi);
-	mtk_dsi_poweroff(dsi);
 }
 
 /**
@@ -3186,10 +3176,7 @@ static void mtk_output_dsi_disable(struct mtk_dsi *dsi,
 #ifdef CONFIG_MI_DISP_ESD_CHECK
 		mi_disp_err_flag_esd_check_switch(&dsi->ddp_comp.mtk_crtc->base, false);
 #endif
-		if (drm_panel_disable(dsi->panel)) {
-			DRM_ERROR("failed to disable the panel\n");
-			return;
-		}
+		drm_panel_disable(dsi->panel);
 	}
 
 	/* 2. If VDO mode, stop it and set to CMD mode */
@@ -3204,8 +3191,7 @@ static void mtk_output_dsi_disable(struct mtk_dsi *dsi,
 	/* 3. turn off panel or set to doze mode */
 	if (dsi->panel) {
 		if (!new_doze_state || force_lcm_update) {
-			if (drm_panel_unprepare(dsi->panel))
-				DRM_ERROR("failed to unprepare the panel\n");
+			drm_panel_unprepare(dsi->panel);
 #ifdef CONFIG_MI_DISP_FOD_SYNC
 			if (dsi->ext && dsi->ext->params
 				&& dsi->ext->params->bl_sync_enable)
@@ -8284,10 +8270,8 @@ int Panel_Master_dsi_config_entry(struct drm_crtc *crtc,
 		Panel_Master_primary_display_config_dsi(dsi,
 			name, config_value);
 	} else if (!strcmp(name, "PM_DRIVER_IC_RESET") && (!config_value)) {
-		if (dsi->panel) {
-			if (drm_panel_prepare(dsi->panel))
-				DDPPR_ERR("failed to enable the panel\n");
-		}
+		if (dsi->panel)
+			drm_panel_prepare(dsi->panel);
 	}
 	/* enable esd check */
 	if (mtk_drm_lcm_is_connect())
