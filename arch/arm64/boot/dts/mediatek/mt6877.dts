@@ -4270,6 +4270,7 @@
 
 	pseudo_m4u-larb13 {
 		compatible = "mediatek,mt-pseudo_m4u-port";
+		status = "disabled";
 		mediatek,larbid = <13>;
 		iommus = <&iommu0 M4U_PORT_L13_CAM_MRAWI>,
 			<&iommu0 M4U_PORT_L13_CAM_MRAWO0>,
@@ -4290,6 +4291,7 @@
 
 	pseudo_m4u-larb14 {
 		compatible = "mediatek,mt-pseudo_m4u-port";
+		status = "disabled";
 		mediatek,larbid = <14>;
 		iommus = <&iommu0 M4U_PORT_L14_CAM_RESERVE1>,
 			<&iommu0 M4U_PORT_L14_CAM_RESERVE2>,
@@ -4447,6 +4449,7 @@
 
 	pseudo_m4u-ccu0 {
 		compatible = "mediatek,mt-pseudo_m4u-port";
+		status = "disabled";
 		mediatek,larbid = <CCU0_PSEUDO_LARBID>;
 		iommus = <&iommu0 M4U_PORT_L13_CAM_CCUI>,
 			<&iommu0 M4U_PORT_L13_CAM_CCUO>,
@@ -4492,6 +4495,7 @@
 
 	pseudo_m4u-ccu1 {
 		compatible = "mediatek,mt-pseudo_m4u-port";
+		status = "disabled";
 		mediatek,larbid = <CCU1_PSEUDO_LARBID>;
 		iommus = <&iommu0 M4U_PORT_L14_CAM_CCUI>,
 			<&iommu0 M4U_PORT_L14_CAM_CCUO>,
