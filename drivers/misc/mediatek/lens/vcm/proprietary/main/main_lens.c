@@ -121,10 +121,6 @@ static struct stAF_DrvList g_stAF_DrvList[MAX_NUM_OF_LENS] = {
 	DW9800WAF_Release, DW9800WAF_GetFileName, NULL},
 	{1, AFDRV_DW9814AF, DW9814AF_SetI2Cclient, DW9814AF_Ioctl,
 	 DW9814AF_Release, DW9814AF_GetFileName, NULL},
-	{1, AFDRV_DW9818AF, DW9818AF_SetI2Cclient, DW9818AF_Ioctl,
-	 DW9818AF_Release, DW9818AF_GetFileName, NULL},
-	{1, AFDRV_DW9825AF_OIS_MCU, DW9825AF_OIS_MCU_SetI2Cclient, DW9825AF_OIS_MCU_Ioctl,
-	 DW9825AF_OIS_MCU_Release, DW9825AF_OIS_MCU_GetFileName, NULL},
 	{1, AFDRV_DW9839AF, DW9839AF_SetI2Cclient, DW9839AF_Ioctl,
 	 DW9839AF_Release, DW9839AF_GetFileName, NULL},
 	{1, AFDRV_FP5510E2AF, FP5510E2AF_SetI2Cclient, FP5510E2AF_Ioctl,
@@ -157,12 +153,6 @@ static struct stAF_DrvList g_stAF_DrvList[MAX_NUM_OF_LENS] = {
 	 LC898122AF_Release, LC898122AF_GetFileName, NULL},
 	{1, AFDRV_WV511AAF, WV511AAF_SetI2Cclient, WV511AAF_Ioctl,
 	 WV511AAF_Release, WV511AAF_GetFileName, NULL},
-	{1, AFDRV_RUBY_IMX766_DW9800VAF, RUBY_IMX766_DW9800VAF_SetI2Cclient, RUBY_IMX766_DW9800VAF_Ioctl,
-	 RUBY_IMX766_DW9800VAF_Release, RUBY_IMX766_DW9800VAF_GetFileName, NULL},
-	{1, AFDRV_RUBY_OFILM_S5KHPX_DW9800VAF, RUBY_OFILM_S5KHPX_DW9800VAF_SetI2Cclient, RUBY_OFILM_S5KHPX_DW9800VAF_Ioctl,
-	 RUBY_OFILM_S5KHPX_DW9800VAF_Release, RUBY_OFILM_S5KHPX_DW9800VAF_GetFileName, NULL},
-	{1, AFDRV_RUBY_SEMCO_S5KHPX_AK7314AF, RUBY_SEMCO_S5KHPX_AK7314AF_SetI2Cclient, RUBY_SEMCO_S5KHPX_AK7314AF_Ioctl,
-	 RUBY_SEMCO_S5KHPX_AK7314AF_Release, RUBY_SEMCO_S5KHPX_AK7314AF_GetFileName, NULL},
 };
 
 static struct stAF_DrvList *g_pstAF_CurDrv;
@@ -372,7 +362,7 @@ static inline int64_t getCurNS(void)
 	struct timespec64 time;
 
 	time.tv_sec = time.tv_nsec = 0;
-	/* ktime_get_boottime_ts64(&time); */
+	ktime_get_boottime_ts64(&time);
 	ns = time.tv_sec * 1000000000LL + time.tv_nsec;
 
 	return ns;
