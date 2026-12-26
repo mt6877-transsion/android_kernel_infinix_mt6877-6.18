@@ -8,6 +8,8 @@
 
 #include "apusys_power_user.h"
 
+struct platform_device;
+
 struct profiling_timestamp {
 	u64 begin;
 	u64 end;
