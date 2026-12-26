@@ -19,7 +19,6 @@
 #include <linux/of.h>
 #include "cam_cal.h"
 #include "cam_cal_define.h"
-#include <kd_imgsensor_sysfs_adapter.h>
 #include <linux/dma-mapping.h>
 #ifdef CONFIG_COMPAT
 /* 64 bit */
@@ -228,13 +227,3 @@ unsigned int Common_write_region(struct i2c_client *client, struct CAM_CAL_SENSO
 	return ret;
 }
 
-unsigned int Common_read_otp_cal(struct i2c_client *client, struct CAM_CAL_SENSOR_INFO sensor_info,
-				unsigned int addr, unsigned char *data, unsigned int size)
-{
-	int read_size = 0;
-
-	pr_info("%s, sensor_id = %#06x", __func__, sensor_info.sensor_id);
-
-	read_size = IMGSENSOR_READ_OTP_CAL(sensor_info.device_id, sensor_info.sensor_id, addr, data, size);
-	return read_size;
-}

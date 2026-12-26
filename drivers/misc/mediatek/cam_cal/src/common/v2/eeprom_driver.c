@@ -25,13 +25,6 @@
 
 #include "cam_cal.h"
 
-#if IS_ENABLED(CONFIG_IMGSENSOR_SYSFS)
-#include <kd_imgsensor_sysfs_adapter.h>
-#endif
-#if IS_ENABLED(CONFIG_CAMERA_OIS)
-#include "camera_ois.h"
-#endif
-
 #define DEV_NODE_NAME_PREFIX "camera_eeprom"
 #define DEV_NAME_FMT "camera_eeprom%u"
 #define DEV_CLASS_NAME_FMT "camera_eepromdrv%u"
@@ -90,16 +83,6 @@ static unsigned int read_region(struct EEPROM_DRV_FD_DATA *pdata,
 					 offset, buf, size);
 		mutex_unlock(&pdata->pdrv->eeprom_mutex);
 	}
-
-#if IS_ENABLED(CONFIG_IMGSENSOR_SYSFS)
-	if (IMGSENSOR_SYSFS_UPDATE(buf, pdata->sensor_info.device_id,
-		pdata->sensor_info.sensor_id, offset, size, ret) < 0)
-		ret = 0;
-#endif
-#if IS_ENABLED(CONFIG_CAMERA_OIS)
-	if (pdata->sensor_info.device_id == DUAL_CAMERA_MAIN_SENSOR)
-		cam_ois_mcu_update();
-#endif
 
 	return ret;
 }
@@ -245,114 +228,6 @@ static loff_t eeprom_seek(struct file *a_file, loff_t offset, int whence)
 	return new_pos;
 }
 
-#if IS_ENABLED(CONFIG_IMGSENSOR_SYSFS)
-int eeprom_ioctl_get_command_data(struct CAM_CAL_SENSOR_INFO *sensor_info)
-{
-	int info = -1;
-
-	struct stCAM_CAL_LIST_STRUCT *cam_cal_list = NULL;
-	const struct imgsensor_vendor_rom_addr *rom_addr = NULL;
-
-	if (sensor_info == NULL) {
-		pr_err(CAM_CAL_BRINGUP "[%s] sensor_info is NULL", __func__);
-		return -EFAULT;
-	}
-
-	rom_addr = IMGSENSOR_SYSGET_ROM_ADDR_BY_ID(sensor_info->device_id, sensor_info->sensor_id);
-	if (rom_addr == NULL) {
-		pr_err(CAM_CAL_BRINGUP "[%s] rom_addr is NULL", __func__);
-		return -EFAULT;
-	}
-
-	switch (sensor_info->command) {
-	case CAM_CAL_COMMAND_EEPROM_LIMIT_SIZE:
-		cam_cal_list = get_list(sensor_info);
-		info = cam_cal_list->maxEepromSize;
-		break;
-	case CAM_CAL_COMMAND_CAL_SIZE:
-		info = rom_addr->rom_max_cal_size;
-		break;
-	case CAM_CAL_COMMAND_CONVERTED_CAL_SIZE:
-		info = rom_addr->rom_converted_max_cal_size;
-		break;
-	case CAM_CAL_COMMAND_AWB_ADDR:
-		info = rom_addr->rom_awb_cal_data_start_addr;
-		break;
-	case CAM_CAL_COMMAND_CONVERTED_AWB_ADDR:
-		if (rom_addr->converted_cal_addr == NULL)
-			return -EINVAL;
-		info = rom_addr->converted_cal_addr->rom_awb_cal_data_start_addr;
-		break;
-	case CAM_CAL_COMMAND_LSC_ADDR:
-		info = rom_addr->rom_shading_cal_data_start_addr;
-		break;
-	case CAM_CAL_COMMAND_CONVERTED_LSC_ADDR:
-		if (rom_addr->converted_cal_addr == NULL)
-			return -EINVAL;
-		info = rom_addr->converted_cal_addr->rom_shading_cal_data_start_addr;
-		break;
-	case CAM_CAL_COMMAND_MODULE_INFO_ADDR:
-		info = rom_addr->rom_header_main_module_info_start_addr;
-		break;
-	case CAM_CAL_COMMAND_BAYERFORMAT:
-	case CAM_CAL_COMMAND_MEMTYPE:
-		pr_err(CAM_CAL_BRINGUP "[%s] Not used anymore", __func__);
-		info = -EINVAL;
-		break;
-	case CAM_CAL_COMMAND_NONE:
-	default:
-		pr_err("No such command %d\n", sensor_info->command);
-		info = -EINVAL;
-	}
-
-	return info;
-}
-
-long eeprom_ioctl_control_command(void *pBuff)
-{
-	struct CAM_CAL_SENSOR_INFO sensor_info;
-	u32 info = 0;
-	int ret = -1;
-
-	sensor_info.sensor_id = ((struct CAM_CAL_SENSOR_INFO *)pBuff)->sensor_id;
-	sensor_info.device_id = ((struct CAM_CAL_SENSOR_INFO *)pBuff)->device_id;
-	sensor_info.command = ((struct CAM_CAL_SENSOR_INFO *)pBuff)->command;
-
-	ret = eeprom_ioctl_get_command_data(&sensor_info);
-	if (ret < 0)
-		return ret;
-
-	info = (u32)ret;
-
-	sensor_info.device_id = IMGSENSOR_SENSOR_IDX_MAP(sensor_info.device_id);
-
-	must_log("[%s] sensor id = 0x%x, device id = 0x%x, info: 0x%x\n",
-			__func__, sensor_info.sensor_id, sensor_info.device_id, info);
-	if (copy_to_user((void __user *)((struct CAM_CAL_SENSOR_INFO *)pBuff)->info, (void *)&info, sizeof(info)))
-		return -EFAULT;
-	return 0;
-}
-
-#ifdef CONFIG_COMPAT
-long compat_eeprom_ioctl_control_command(void *pBuff)
-{
-	/* not supported */
-	return 0;
-}
-#endif
-#endif
-
-#if IS_ENABLED(CONFIG_CAMERA_OIS)
-static int cam_ois_gyro_cal_from_hal(struct CAM_CAL_OIS_GYRO_CAL *cam_ois_gyro_cal_usr)
-{
-	pr_info("[cam_ois] get gyro cal from hal: %s", (char *)cam_ois_gyro_cal_usr->efsData);
-
-	cam_ois_set_efs_gyro_cal(cam_ois_gyro_cal_usr->efsData);
-
-	return 0;
-}
-#endif
-
 static long eeprom_ioctl(struct file *a_file, unsigned int a_cmd,
 			 unsigned long a_param)
 {
@@ -396,12 +271,6 @@ static long eeprom_ioctl(struct file *a_file, unsigned int a_cmd,
 		must_log("sensor id = 0x%x\n",
 		       pdata->sensor_info.sensor_id);
 		break;
-#if IS_ENABLED(CONFIG_IMGSENSOR_SYSFS)
-	case CAM_CALIOC_G_SENSOR_INFO:
-		if (eeprom_ioctl_control_command(pBuff) < 0)
-			pr_err(CAM_CAL_BRINGUP "[%s] Failed to get data", __func__);
-		break;
-#endif
 	case CAM_CALIOC_G_GKI_QUERY:
 		/* debug_log("QUERY\n"); */
 		break;
@@ -425,11 +294,6 @@ static long eeprom_ioctl(struct file *a_file, unsigned int a_cmd,
 	// 	}
 	// 	kfree(pBuff);
 	// 	return ret;
-#if IS_ENABLED(CONFIG_CAMERA_OIS)
-	case CAM_CALIOC_S_CAM_OIS_CAL:
-		cam_ois_gyro_cal_from_hal((struct CAM_CAL_OIS_GYRO_CAL *)pBuff);
-	break;
-#endif
 	default:
 		kfree(pBuff);
 		must_log("No such command %d\n", a_cmd);

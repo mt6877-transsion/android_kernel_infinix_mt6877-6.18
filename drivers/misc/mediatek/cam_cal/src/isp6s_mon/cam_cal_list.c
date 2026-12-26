@@ -13,18 +13,6 @@
 #define MAX_EEPROM_SIZE_32K 0x8000
 
 struct stCAM_CAL_LIST_STRUCT g_camCalList[] = {
-	/*Below is commom sensor */
-
-	{S5KHPXSEMCO_SENSOR_ID, 0xA2, Common_read_region, MAX_EEPROM_SIZE_32K},
-	{S5KHPXOFILM_SENSOR_ID, 0xA2, Common_read_region, MAX_EEPROM_SIZE_32K},
-	{IMX766SUNNY_SENSOR_ID, 0xA2, Common_read_region, MAX_EEPROM_SIZE_16K},
-	{IMX766OFILM_SENSOR_ID, 0xA2, Common_read_region, MAX_EEPROM_SIZE_16K},
-	{OV16A1QSUNNY_SENSOR_ID, 0xA2, Common_read_region},
-	{OV16A1QOFILM_SENSOR_ID, 0xA2, Common_read_region},
-	{S5K4H7SUNNY_SENSOR_ID, 0xA0, Common_read_region},
-	{S5K4H7OFILM_SENSOR_ID, 0xA0, Common_read_region},
-	{OV02B10AAC_SENSOR_ID, 0xA4, Common_read_region},
-	{OV02B10SUNNY_SENSOR_ID, 0xA4, Common_read_region},
 
 	/*  ADD before this line */
 	{0, 0, 0}       /*end of list */

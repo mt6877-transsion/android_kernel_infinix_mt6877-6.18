@@ -6,7 +6,7 @@
 #ifndef _KD_IMGSENSOR_API_H_
 #define _KD_IMGSENSOR_API_H_
 
-#include "kd_camera_feature.h"
+#include "kd_imgsensor_define.h"
 
 /* API for termal driver use*/
 extern unsigned int Get_Camera_Temperature(
@@ -14,6 +14,5 @@ extern unsigned int Get_Camera_Temperature(
 	unsigned char *valid,
 	unsigned int *temp);
 extern unsigned int Switch_Tg_For_Stagger(unsigned int camtg);
-
 
 #endif

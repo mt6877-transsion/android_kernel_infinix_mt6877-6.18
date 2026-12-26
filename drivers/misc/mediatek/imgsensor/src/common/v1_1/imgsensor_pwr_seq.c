@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * Copyright (c) 2019 MediaTek Inc.
+ * Copyright (C) 2016 MediaTek Inc.
  */
 
 #include "kd_imgsensor.h"
@@ -11,195 +11,64 @@
 
 /* Legacy design */
 struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
-#if defined(S5KHPXSEMCO_MIPI_RAW)
+#if defined(S5KJN1_MIPI_RAW) || 1
 	{
-		SENSOR_DRVNAME_S5KHPXSEMCO_MIPI_RAW,
-		{
-			{RST, Vol_Low, 1},
-			{SensorMCLK, Vol_High, 1},
-			{AVDD, Vol_2200, 1},
-			{DVDD, Vol_High, 1},
-			{DOVDD, Vol_1800, 1},
-			{RST, Vol_High, 7},
-		},
-	},
-#endif
-#if defined(S5KHPXOFILM_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_S5KHPXOFILM_MIPI_RAW,
-		{
-			{RST, Vol_Low, 1},
-			{SensorMCLK, Vol_High, 1},
-			{AVDD, Vol_2200, 1},
-			{DVDD, Vol_High, 1},
-			{DOVDD, Vol_1800, 1},
-			{RST, Vol_High, 7},
-		},
-	},
-#endif
-#if defined(IMX766SUNNY_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_IMX766SUNNY_MIPI_RAW,
+		SENSOR_DRVNAME_S5KJN1_MIPI_RAW,
 		{
 			{PDN, Vol_Low, 0},
-			{RST, Vol_Low, 1},
-			{PDN, Vol_High, 1},
-			{AVDD, Vol_2800, 1},
-			{AVDD1, Vol_1800, 1},
-			{DVDD, Vol_1000, 1},
-			{DOVDD, Vol_1800, 1},
-			{RST, Vol_High, 2},
-			{SensorMCLK, Vol_High, 1}
-		},
-	},
-#endif
-#if defined(IMX766OFILM_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_IMX766OFILM_MIPI_RAW,
-		{
-			{PDN, Vol_Low, 0},
-			{RST, Vol_Low, 1},
-			{PDN, Vol_High, 1},
-			{AVDD, Vol_2800, 1},
-			{AVDD1, Vol_1800, 1},
-			{DVDD, Vol_1000, 1},
-			{DOVDD, Vol_1800, 1},
-			{RST, Vol_High, 2},
-			{SensorMCLK, Vol_High, 1}
-		},
-	},
-#endif
-#if defined(OV16A1QSUNNY_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_OV16A1QSUNNY_MIPI_RAW,
-		{
-			{PDN, Vol_Low, 5},
-			{RST, Vol_Low, 1},
-			{SensorMCLK, Vol_High, 1},
-			{AVDD, Vol_2800, 1},
-			{DVDD, Vol_1200, 1},
-			{DOVDD, Vol_1800, 1},
-			{RST, Vol_High, 5}
-		},
-	},
-#endif
-#if defined(OV16A1QOFILM_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_OV16A1QOFILM_MIPI_RAW,
-		{
-			{PDN, Vol_Low, 5},
-			{RST, Vol_Low, 1},
-			{SensorMCLK, Vol_High, 1},
-			{AVDD, Vol_2800, 1},
-			{DVDD, Vol_1200, 1},
-			{DOVDD, Vol_1800, 1},
-			{RST, Vol_High, 5}
-		},
-	},
-#endif
-#if defined(S5K4H7SUNNY_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_S5K4H7SUNNY_MIPI_RAW,
-		{
-			{SensorMCLK, Vol_High, 2},
-			{RST, Vol_Low, 1},
-			{AVDD, Vol_2800, 1},
-			{PDN, Vol_2800, 1},
-			{DVDD, Vol_1200, 1},
-			{DOVDD, Vol_1800, 1},
-			{RST, Vol_High, 2}
-		},
-	},
-#endif
-#if defined(S5K4H7OFILM_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_S5K4H7OFILM_MIPI_RAW,
-		{
-			{SensorMCLK, Vol_High, 2},
-			{RST, Vol_Low, 1},
-			{AVDD, Vol_2800, 1},
-			{PDN, Vol_2800, 1},
-			{DVDD, Vol_1200, 1},
-			{DOVDD, Vol_1800, 1},
-			{RST, Vol_High, 2}
-		},
-	},
-#endif
-#if defined(OV02B10AAC_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_OV02B10AAC_MIPI_RAW,
-		{
-			{RST, Vol_Low, 1},
-			{DOVDD, Vol_1800, 0},
-			{AVDD, Vol_2800, 5},
-			{SensorMCLK, Vol_High, 1},
-			{RST, Vol_High, 9}
-		},
-	},
-#endif
-#if defined(OV02B10SUNNY_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_OV02B10SUNNY_MIPI_RAW,
-		{
-			{RST, Vol_Low, 1},
-			{DOVDD, Vol_1800, 0},
-			{AVDD, Vol_2800, 5},
-			{SensorMCLK, Vol_High, 1},
-			{RST, Vol_High, 9}
-		},
-	},
-#endif
-#if defined(HI1339_MIPI_RAW)
-		{
-			SENSOR_DRVNAME_HI1339_MIPI_RAW,
-			{
-				{RST, Vol_Low, 1},
-				{DOVDD, Vol_1800, 1},
-				{AVDD, Vol_2800, 0},
-				{DVDD, Vol_1200, 0},
-				{AFVDD, Vol_2800, 0},
-				{SensorMCLK, Vol_High, 1},
-				{RST, Vol_High, 2}
-			},
-		},
-#endif
-#if defined(OV13B10MAIN_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_OV13B10MAIN_MIPI_RAW,
-		{
-			{RST, Vol_Low, 1},
-			{AVDD, Vol_2900, 0},
-			{DVDD, Vol_1200, 0},
-			{DOVDD, Vol_1800, 1},
-			{AFVDD, Vol_2900, 0},
-			{RST, Vol_High, 5},
-			{SensorMCLK, Vol_High, 1},
-		},
-	},
-#endif
-#if defined(S5K4H7FRONT_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_S5K4H7FRONT_MIPI_RAW,
-		{
-			{RST, Vol_Low, 1},
-			{DOVDD, Vol_1800, 0},
-			{AVDD, Vol_2800, 0},
-			{DVDD, Vol_1200, 1},
-			{RST, Vol_High, 4},
-			{SensorMCLK, Vol_High, 4},
-		},
-	},
-#endif
-#if defined(SC800CS_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_SC800CS_MIPI_RAW,
-		{
 			{RST, Vol_Low, 0},
-			{DOVDD, Vol_1804, 2},
-			{DVDD, Vol_1200, 1},
-			{AVDD, Vol_2900, 0},
+			{DOVDD, Vol_1800, 1},
+			{DVDD, Vol_1050, 2},
+			{AVDD, Vol_2800, 1},
+			{AFVDD, Vol_2800, 1},
+			{PDN, Vol_High, 1},
 			{RST, Vol_High, 1},
-			{SensorMCLK, Vol_High, 4}
+			{SensorMCLK, Vol_High, 5},
+		},
+	},
+#endif
+#if defined(HI1631Q_MIPI_RAW) || 1
+	{
+		SENSOR_DRVNAME_HI1631Q_MIPI_RAW,
+		{
+			{RST, Vol_Low, 1},
+			{DOVDD, Vol_1800, 1},
+			{AVDD, Vol_2800, 1},
+			{EXTD2, Vol_1100, 1},
+			{SensorMCLK, Vol_High, 1},
+			{RST, Vol_High, 1},
+		},
+	},
+#endif
+#if defined(GC02M1_MIPI_RAW) || 1
+	{
+		SENSOR_DRVNAME_GC02M1_MIPI_RAW,
+		{
+			{PDN, Vol_High, 0},
+			{RST, Vol_Low, 0},
+			{DOVDD, Vol_1800, 1},
+			{EXTA2, Vol_2800, 1},
+			{SensorMCLK, Vol_High, 0},
+			{PDN, Vol_Low, 0},
+			{RST, Vol_High, 5},
+			{SensorMCLK, Vol_High, 0},
+			{PDN, Vol_Low, 0},
+		},
+	},
+#endif
+#if defined(GC02M1MACRO_MIPI_RAW) || 1
+	{
+		SENSOR_DRVNAME_GC02M1MACRO_MIPI_RAW,
+		{
+			{PDN, Vol_High, 0},
+			{RST, Vol_Low, 0},
+			{DOVDD, Vol_1800, 1},
+			{EXTA2, Vol_2800, 1},
+			{SensorMCLK, Vol_High, 0},
+			{PDN, Vol_Low, 0},
+			{RST, Vol_High, 5},
+			{SensorMCLK, Vol_High, 0},
+			{PDN, Vol_Low, 0},
 		},
 	},
 #endif
@@ -210,7 +79,9 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 			{PDN, Vol_Low, 0},
 			{RST, Vol_Low, 1},
 			{AVDD, Vol_2800, 3},
+#ifdef CONFIG_REGULATOR_RT5133
 			{AVDD1, Vol_1800, 0},
+#endif
 			{AFVDD, Vol_2800, 3},
 			{DVDD, Vol_1100, 4},
 			{DOVDD, Vol_1800, 1},
@@ -229,7 +100,7 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 			{DVDD, Vol_1100, 0},
 			{AVDD, Vol_2800, 0},
 			{AFVDD, Vol_2800, 0},
-			{DOVDD, Vol_1800, 2},
+			{DOVDD, Vol_1800, 0},
 			{PDN, Vol_High, 0},
 			{SensorMCLK, Vol_High, 1},
 			{RST, Vol_High, 2}
@@ -243,11 +114,43 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 			{RST, Vol_Low, 1},
 			{DOVDD, Vol_1800, 1},
 			{AVDD, Vol_2800, 0},
+#ifdef CONFIG_REGULATOR_RT5133
 			{AVDD1, Vol_1800, 0},
+#endif
+#if defined(IMGSENSOR_MT6781) || defined(IMGSENSOR_MT6877)
 			{AFVDD, Vol_2800, 0},
+#endif
 			{DVDD, Vol_1100, 0},
 			{SensorMCLK, Vol_High, 1},
 			{RST, Vol_High, 3}
+		},
+	},
+#endif
+#if defined(OV48B_MIPI_RAW)
+	{
+		SENSOR_DRVNAME_OV48B_MIPI_RAW,
+		{
+			{RST, Vol_Low, 1},
+			{SensorMCLK, Vol_High, 0},
+			{DOVDD, Vol_1800, 0},
+			{AVDD, Vol_2800, 0},
+			{DVDD, Vol_1200, 5},
+			//{AFVDD, Vol_2800, 2},
+			{RST, Vol_High, 5},
+		},
+	},
+#endif
+#if defined(S5K3P9SP_MIPI_RAW)
+	{
+		SENSOR_DRVNAME_S5K3P9SP_MIPI_RAW,
+		{
+			{RST, Vol_Low, 1},
+			{DVDD, Vol_1100, 1},
+			{AVDD, Vol_2800, 1},
+			{DOVDD, Vol_1800, 0},
+			{SensorMCLK, Vol_High, 0},
+			//{AFVDD, Vol_2800, 5},
+			{RST, Vol_High, 2},
 		},
 	},
 #endif
@@ -274,7 +177,9 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 			{RST, Vol_Low, 1},
 			{DVDD, Vol_1100, 1},
 			{AVDD, Vol_2800, 1},
+#if defined(IMGSENSOR_MT6781) || defined(IMGSENSOR_MT6877)
 			{AFVDD, Vol_2800, 0},
+#endif
 			{DOVDD, Vol_1800, 1},
 			{RST, Vol_High, 2},
 			{SensorMCLK, Vol_High, 1}
@@ -348,10 +253,24 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 		{
 			{PDN, Vol_Low, 0},
 			{RST, Vol_Low, 0},
+#ifdef CONFIG_REGULATOR_RT5133
+			//To trigger ex-LDO output 2.8V
 			{AVDD, Vol_1800, 0},
+#else
+			// PMIC output 2.8V
+			{AVDD, Vol_2800, 0},
+#endif
 			{DOVDD, Vol_1800, 0},
-			{DVDD, Vol_1800, 2},
+#ifdef CONFIG_REGULATOR_RT5133
+			//To trigger ex-LDO output 1.1V
+			{DVDD, Vol_1800, 0},
+#else
+			//PMIC output 1.1V
+			{DVDD, Vol_1100, 0},
+#endif
+#if defined(IMGSENSOR_MT6781) || defined(IMGSENSOR_MT6877)
 			{AFVDD, Vol_2800, 1},
+#endif
 			{SensorMCLK, Vol_High, 1},
 			{PDN, Vol_High, 0},
 			{RST, Vol_High, 10}
@@ -362,14 +281,14 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 	{
 		SENSOR_DRVNAME_IMX576_MIPI_RAW,
 		{
-			{PDN, Vol_Low, 2},
-			{RST, Vol_Low, 3},
-			{AVDD, Vol_2800, 4},
-			{DOVDD, Vol_1800, 5},
-			{DVDD, Vol_1100, 6}, /*data sheet 1050*/
-			{SensorMCLK, Vol_High, 7},
-			{PDN, Vol_High, 8},
-			{RST, Vol_High, 9}
+			{PDN, Vol_Low, 0},
+			{RST, Vol_Low, 0},
+			{AVDD, Vol_2800, 0},
+			{DOVDD, Vol_1800, 0},
+			{DVDD, Vol_1100, 1}, /*data sheet 1050*/
+			{SensorMCLK, Vol_High, 1},
+			{PDN, Vol_High, 0},
+			{RST, Vol_High, 8}
 		},
 	},
 #endif
@@ -1120,23 +1039,6 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 			},
 		},
 #endif
-#if defined(IMX686SPEC25M_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_IMX686SPEC25M_MIPI_RAW,
-		{
-			{RST, Vol_Low, 1},
-			{AVDD, Vol_2900, 0},
-		/*in alph.dts file, pin avdd controls two gpio pins*/
-			/*{AVDD1, Vol_1800, 0},*/
-			{AVDD1_GPIO, Vol_High, 1},
-			{AFVDD, Vol_2800, 1},
-			{DVDD, Vol_1100, 0},
-			{DOVDD, Vol_1800, 1},
-			{SensorMCLK, Vol_High, 1},
-			{RST, Vol_High, 1}
-		},
-	},
-#endif
 #if defined(IMX686_MIPI_RAW)
 	{
 		SENSOR_DRVNAME_IMX686_MIPI_RAW,
@@ -1144,9 +1046,7 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 			{RST, Vol_Low, 1},
 			{AVDD, Vol_2900, 0},
 		/*in alph.dts file, pin avdd controls two gpio pins*/
-			/*{AVDD1, Vol_1800, 0},*/
-			{AVDD1_GPIO, Vol_High, 1},
-			{AFVDD, Vol_2800, 1},
+			/*{AVDD_1, Vol_1800, 0},*/
 			{DVDD, Vol_1100, 0},
 			{DOVDD, Vol_1800, 1},
 			{SensorMCLK, Vol_High, 1},
@@ -1215,48 +1115,6 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 			{DVDD, Vol_1200, 0},
 			{DOVDD, Vol_1800, 1},
 			{SensorMCLK, Vol_High, 1},
-			{RST, Vol_High, 2},
-		},
-	},
-#endif
-#if defined(OV48B12M_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_OV48B12M_MIPI_RAW,
-		{
-			{RST, Vol_Low, 1},
-			{SensorMCLK, Vol_High, 0},
-			{DOVDD, Vol_1800, 0},
-			{AVDD, Vol_2800, 0},
-			{DVDD, Vol_1200, 5},
-			//{AFVDD, Vol_2800, 2},
-			{RST, Vol_High, 5},
-		},
-	},
-#endif
-#if defined(OV48B_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_OV48B_MIPI_RAW,
-		{
-			{RST, Vol_Low, 1},
-			{SensorMCLK, Vol_High, 0},
-			{DOVDD, Vol_1800, 0},
-			{AVDD, Vol_2800, 0},
-			{DVDD, Vol_1200, 5},
-			{AFVDD, Vol_2800, 2},
-			{RST, Vol_High, 5},
-		},
-	},
-#endif
-#if defined(S5K3P9SP_MIPI_RAW)
-	{
-		SENSOR_DRVNAME_S5K3P9SP_MIPI_RAW,
-		{
-			{SensorMCLK, Vol_High, 0},
-			{RST, Vol_Low, 1},
-			{DVDD, Vol_1100, 1},
-			{AVDD, Vol_2800, 1},
-			{DOVDD, Vol_1800, 3},
-			{AFVDD, Vol_2800, 5},
 			{RST, Vol_High, 2},
 		},
 	},
@@ -1350,7 +1208,37 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 		},
 	},
 #endif
+/* Onyx */
+#if defined(OV13B10LN_MIPI_RAW)
+	{
+		SENSOR_DRVNAME_OV13B10LN_MIPI_RAW,
+		{
+			{SensorMCLK, Vol_High, 1},
+			{RST, Vol_Low, 1},
+			{AVDD, Vol_High, 1},
+			{PDN, Vol_High, 1},
+			{DOVDD, Vol_1800, 1},
+			{DVDD, Vol_High, 5},
+			{RST, Vol_High, 1},
+		},
+	},
+#endif
+
+#if defined(S5K4H7LN_MIPI_RAW)
+	{
+		SENSOR_DRVNAME_S5K4H7LN_MIPI_RAW,
+		{
+			{RST, Vol_Low, 1},
+			{SensorMCLK, Vol_High, 5},
+			{AVDD, Vol_High, 1},
+			{DVDD, Vol_High, 1},
+			{DOVDD, Vol_1800, 1},
+			{RST, Vol_High, 1}
+		},
+	},
+#endif
 
 	/* add new sensor before this line */
 	{NULL,},
 };
+

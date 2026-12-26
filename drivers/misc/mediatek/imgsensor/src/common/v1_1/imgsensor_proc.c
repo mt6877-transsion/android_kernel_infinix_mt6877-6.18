@@ -667,18 +667,3 @@ enum IMGSENSOR_RETURN imgsensor_proc_init(void)
 
 	return IMGSENSOR_RETURN_SUCCESS;
 }
-
-void imgsensor_proc_exit(void)
-{
-	 remove_proc_entry("driver/camsensor", NULL);
-	 remove_proc_entry("driver/camsensor2", NULL);
-	 remove_proc_entry("driver/camsensor3", NULL);
-	 remove_proc_entry("driver/camsensor4", NULL);
-	 remove_proc_entry("driver/camsensor5", NULL);
-	 remove_proc_entry("driver/camsensor6", NULL);
-	 remove_proc_entry("driver/camsensor7", NULL);
-	 remove_proc_entry("driver/camsensor8", NULL);
-	 remove_proc_entry("driver/pdaf_type", NULL);
-	 remove_proc_entry("driver/imgsensor_status_info", NULL);
-	 remove_proc_entry(PROC_CAMERA_INFO, NULL);
-}

@@ -3,7 +3,6 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 
-#include <linux/pinctrl/consumer.h>
 #include "mclk.h"
 struct MCLK_PINCTRL_NAMES mclk_pinctrl[MCLK_STATE_MAX_NUM] = {
 	{"off"},
@@ -31,7 +30,7 @@ static enum IMGSENSOR_RETURN mclk_init(
 
 	pinst->ppinctrl = devm_pinctrl_get(&pcommon->pplatform_device->dev);
 	if (IS_ERR(pinst->ppinctrl)) {
-		PK_DBG("ERROR: %s, Cannot find camera pinctrl!\n", __func__);
+		PK_PR_ERR("%s : Cannot find camera pinctrl!\n", __func__);
 		/* ret = IMGSENSOR_RETURN_ERROR; */
 		return IMGSENSOR_RETURN_ERROR;
 	}
@@ -46,23 +45,21 @@ static enum IMGSENSOR_RETURN mclk_init(
 					"cam%d_mclk_%s",
 					i,
 					mclk_pinctrl[j].ppinctrl_names);
-				if (ret_snprintf < 0)
-					PK_DBG("NOTICE: %s, snprintf err, %d\n",
-						__func__, ret_snprintf);
-
+				if (ret_snprintf < 0) {
+					pr_info(
+					"snprintf alloc error!, ret = %d", ret_snprintf);
+					return IMGSENSOR_RETURN_ERROR;
+				}
 				pinst->ppinctrl_state[i][j] =
-					pinctrl_lookup_state(
-						pinst->ppinctrl,
+					pinctrl_lookup_state(pinst->ppinctrl,
 						str_pinctrl_name);
 
 				mutex_lock(pinst->pmclk_mutex);
-				if (pinst->ppinctrl_state[i][j] == NULL ||
-					IS_ERR(pinst->ppinctrl_state[i][j])) {
-					PK_DBG("NOTICE: %s, pinctrl err, %s\n",
+				if (IS_ERR(pinst->ppinctrl_state[i][j]))
+					pr_debug("%s : pinctrl err, %s\n",
 						__func__,
 						str_pinctrl_name);
-					pinst->ppinctrl_state[i][j] = NULL;
-				} else {
+				else {
 					if (j == MCLK_STATE_DISABLE) {
 						pinctrl_select_state(
 							pinst->ppinctrl,
@@ -114,7 +111,7 @@ static enum IMGSENSOR_RETURN __mclk_set_drive_current(
 	 */
 	if (_TO_MCLK_STATE(target_current) < MCLK_STATE_ENABLE_2MA ||
 		_TO_MCLK_STATE(target_current) > MCLK_STATE_ENABLE_8MA) {
-		PK_DBG("%s : sensor_idx %d, drive_current %d, set as 4mA\n",
+		pr_debug("%s : sensor_idx %d, drive_current %d, set as 4mA\n",
 			__func__,
 			sensor_idx,
 			_TO_MCLK_STATE(target_current));
@@ -135,8 +132,6 @@ static enum IMGSENSOR_RETURN mclk_set(
 	struct pinctrl_state *ppinctrl_state;
 	enum   IMGSENSOR_RETURN ret = IMGSENSOR_RETURN_SUCCESS;
 	enum MCLK_STATE state_index = MCLK_STATE_DISABLE;
-	unsigned int state_index_uint = 0;
-	unsigned int sensor_idx_uint = 0;
 
 	if (pin_state < IMGSENSOR_HW_PIN_STATE_LEVEL_0 ||
 	    pin_state > IMGSENSOR_HW_PIN_STATE_LEVEL_HIGH) {
@@ -146,25 +141,30 @@ static enum IMGSENSOR_RETURN mclk_set(
 		? pinst->drive_current[sensor_idx]
 		: MCLK_STATE_DISABLE;
 
-		if (state_index < 0)
-			return IMGSENSOR_RETURN_ERROR;
-
-		sensor_idx_uint = sensor_idx;
-		state_index_uint = state_index;
-
 		ppinctrl_state =
-			pinst->ppinctrl_state[sensor_idx_uint][state_index_uint];
-
-		PK_INFO("[MCLK %s], sensor_idx =  %d, pin = %d, drive current = %d mA\n",
-				state_index ? "on" : "off", sensor_idx, pin, pinst->drive_current[sensor_idx] * 2);
+pinst->ppinctrl_state[(unsigned int)sensor_idx][(unsigned int)state_index];
+		/*
+		 * pr_debug(
+		 *	"%s : idx %d pin %d state %d driv_current %d\n",
+		 *	__func__,
+		 *	sensor_idx,
+		 *	pin,
+		 *	pin_state,
+		 *	pinst->drive_current[sensor_idx]);
+		 */
 
 		mutex_lock(pinst->pmclk_mutex);
 
-		if (ppinctrl_state != NULL && !IS_ERR(ppinctrl_state))
+		if (!IS_ERR(ppinctrl_state))
 			pinctrl_select_state(pinst->ppinctrl, ppinctrl_state);
 		else
-			PK_PR_ERR("%s : sensor_idx %d pinctrl, PinIdx %d, Val %d, drive current %d\n",
-				__func__, sensor_idx, pin, pin_state, pinst->drive_current[sensor_idx]);
+			PK_PR_ERR(
+				"%s : sensor_idx %d pinctrl, PinIdx %d, Val %d, drive current %d\n",
+				__func__,
+				sensor_idx,
+				pin,
+				pin_state,
+				pinst->drive_current[sensor_idx]);
 
 		mutex_unlock(pinst->pmclk_mutex);
 	}

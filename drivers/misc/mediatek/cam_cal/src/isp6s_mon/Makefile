@@ -16,7 +16,6 @@ COMMON_VERSION := v2
 MTK_PLATFORM_KO := camera_eeprom_$(MTK_PLATFORM)
 
 subdir-ccflags-y += -I$(MTK_CUSTOM_PATH)/imgsensor/inc \
-                    -I$(MTK_CUSTOM_PATH)/imgsensor/src/common/sysfs \
                     -I$(MTK_CUSTOM_PATH)/cam_cal/inc \
                     -I$(CAM_CAL_PLATFORM_SRC_PATH) \
                     -I$(CAM_CAL_SRC_PATH)/common/$(COMMON_VERSION) \

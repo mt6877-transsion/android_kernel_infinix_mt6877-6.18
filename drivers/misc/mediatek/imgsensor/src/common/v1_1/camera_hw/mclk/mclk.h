@@ -9,6 +9,7 @@
 #include <linux/of.h>
 #include <linux/of_fdt.h>
 #include <linux/mutex.h>
+#include <linux/pinctrl/consumer.h>
 #include <linux/platform_device.h>
 #include <linux/pinctrl/pinctrl.h>
 

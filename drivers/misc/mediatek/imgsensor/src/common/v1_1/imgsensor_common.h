@@ -12,18 +12,19 @@
 /******************************************************************************
  * Debug configuration
  ******************************************************************************/
-#define PREFIX "[imgsensor D/D]"
+#define PREFIX "[imgsensor]"
 #define PLATFORM_POWER_SEQ_NAME "platform_power_seq"
 
 #define DEBUG_CAMERA_HW_K
 #ifdef DEBUG_CAMERA_HW_K
-#define PK_DBG(fmt, arg...)     pr_debug(PREFIX fmt, ##arg)
-#define PK_INFO(fmt, arg...)    pr_info(PREFIX fmt, ##arg)
+#define PK_DBG(fmt, arg...)  pr_debug(PREFIX fmt, ##arg)
+#define PK_PR_ERR(fmt, arg...)  pr_err(fmt, ##arg)
+#define PK_INFO(fmt, arg...) pr_debug(PREFIX fmt, ##arg)
 #else
 #define PK_DBG(fmt, arg...)
-#define PK_INFO(fmt, arg...)    pr_debug(PREFIX fmt, ##arg)
-#endif
 #define PK_PR_ERR(fmt, arg...)  pr_err(fmt, ##arg)
+#define PK_INFO(fmt, arg...) pr_debug(PREFIX fmt, ##arg)
+#endif
 
 #define IMGSENSOR_LEGACY_COMPAT
 
@@ -41,5 +42,6 @@ enum IMGSENSOR_RETURN {
 	IMGSENSOR_RETURN_ERROR   = -1,
 };
 
+#define LENGTH_FOR_SNPRINTF 256
 #endif
 

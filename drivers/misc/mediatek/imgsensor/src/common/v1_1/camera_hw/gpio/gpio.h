@@ -9,6 +9,7 @@
 #include <linux/of.h>
 #include <linux/of_fdt.h>
 #include <linux/mutex.h>
+#include <linux/pinctrl/consumer.h>
 #include <linux/platform_device.h>
 #include <linux/pinctrl/pinctrl.h>
 #include "imgsensor_hw.h"
@@ -23,22 +24,18 @@ enum GPIO_CTRL_STATE_CAM {
 	GPIO_CTRL_STATE_RST_L,
 	GPIO_CTRL_STATE_LDO_VCAMA_H,
 	GPIO_CTRL_STATE_LDO_VCAMA_L,
+#ifdef CONFIG_REGULATOR_RT5133
 	GPIO_CTRL_STATE_LDO_VCAMA1_H,
 	GPIO_CTRL_STATE_LDO_VCAMA1_L,
-	GPIO_CTRL_STATE_LDO_VCAMAFVDD_H,
-	GPIO_CTRL_STATE_LDO_VCAMAFVDD_L,
+#endif
 	GPIO_CTRL_STATE_LDO_VCAMD_H,
 	GPIO_CTRL_STATE_LDO_VCAMD_L,
-	GPIO_CTRL_STATE_LDO_VCAMD1_H,
-	GPIO_CTRL_STATE_LDO_VCAMD1_L,
 	GPIO_CTRL_STATE_LDO_VCAMIO_H,
 	GPIO_CTRL_STATE_LDO_VCAMIO_L,
-	GPIO_CTRL_STATE_AVDD1_H,
-	GPIO_CTRL_STATE_AVDD1_L,
 	GPIO_CTRL_STATE_MAX_NUM_CAM,
 };
 
-/* for mipi switch platform */
+#ifdef MIPI_SWITCH
 enum GPIO_CTRL_STATE_SWITCH {
 	GPIO_CTRL_STATE_MIPI_SWITCH_EN_H,
 	GPIO_CTRL_STATE_MIPI_SWITCH_EN_L,
@@ -46,6 +43,7 @@ enum GPIO_CTRL_STATE_SWITCH {
 	GPIO_CTRL_STATE_MIPI_SWITCH_SEL_L,
 	GPIO_CTRL_STATE_MAX_NUM_SWITCH,
 };
+#endif
 
 
 enum GPIO_STATE {
@@ -61,10 +59,11 @@ struct GPIO {
 	struct pinctrl       *ppinctrl;
 	struct pinctrl_state *ppinctrl_state_cam[
 		IMGSENSOR_SENSOR_IDX_MAX_NUM][GPIO_CTRL_STATE_MAX_NUM_CAM];
-	/* for mipi switch platform */
+#ifdef MIPI_SWITCH
 	struct pinctrl       *ppinctrl_switch;
 	struct pinctrl_state *ppinctrl_state_switch[
 		GPIO_CTRL_STATE_MAX_NUM_SWITCH];
+#endif
 	struct mutex         *pgpio_mutex;
 };
 
