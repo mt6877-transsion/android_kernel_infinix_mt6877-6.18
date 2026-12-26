@@ -186,6 +186,7 @@ static const struct of_device_id mtk_clkbuf_of_match[] = {
 {
 		.compatible = "mediatek,pmic_clock_buffer",
 	},
+	{ /* sentinel */ }
 };
 
 MODULE_DEVICE_TABLE(of, mtk_clkbuf_of_match);
