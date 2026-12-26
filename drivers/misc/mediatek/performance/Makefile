@@ -1,9 +1,4 @@
 
-ifeq ($(CONFIG_MTK_FPSGO_V3),$(filter $(CONFIG_MTK_FPSGO_V3),m))
-ccflags-y += -DCONFIG_MTK_FPSGO_V3
-subdir-ccflags-y += -DCONFIG_MTK_FPSGO_V3
-endif
-
 MTK_PM_BUILD_FOLDER=$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/performance
 
 subdir-ccflags-y += \
