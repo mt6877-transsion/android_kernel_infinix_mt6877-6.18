@@ -177,6 +177,7 @@ void gps_dl_link_event_proc(enum gps_dl_link_event_id evt,
 			break;
 		}
 		/* TODO: go and do close */
+		fallthrough;
 	case GPS_DL_EVT_LINK_CLOSE:
 	case GPS_DL_EVT_LINK_RESET_DSP:
 	case GPS_DL_EVT_LINK_RESET_GPS:
