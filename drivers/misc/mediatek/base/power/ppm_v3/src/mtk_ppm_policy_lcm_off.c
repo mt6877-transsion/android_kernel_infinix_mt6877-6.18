@@ -7,7 +7,7 @@
 #include <linux/module.h>
 #include <linux/init.h>
 #include <linux/notifier.h>
-#include <linux/fb.h>
+#include <linux/mtk_disp_notify.h>
 
 #include "mtk_ppm_internal.h"
 
@@ -105,28 +105,27 @@ static void ppm_lcmoff_switch(int onoff)
 	FUNC_EXIT(FUNC_LV_POLICY);
 }
 
-static int ppm_lcmoff_fb_notifier_callback(struct notifier_block *self,
+static int ppm_lcmoff_disp_notifier_callback(struct notifier_block *self,
 	unsigned long event, void *data)
 {
-	struct fb_event *evdata = data;
 	int blank;
 
 	FUNC_ENTER(FUNC_LV_POLICY);
 
 	/* skip if it's not a blank event */
-	if (event != FB_EVENT_BLANK)
+	if (event != MTK_DISP_EVENT_BLANK || !data)
 		return 0;
 
-	blank = *(int *)evdata->data;
+	blank = *(int *)data;
 	ppm_ver("@%s: blank = %d, event = %lu\n", __func__, blank, event);
 
 	switch (blank) {
 	/* LCM ON */
-	case FB_BLANK_UNBLANK:
+	case MTK_DISP_BLANK_UNBLANK:
 		ppm_lcmoff_switch(1);
 		break;
 	/* LCM OFF */
-	case FB_BLANK_POWERDOWN:
+	case MTK_DISP_BLANK_POWERDOWN:
 		ppm_lcmoff_switch(0);
 		break;
 	default:
@@ -138,8 +137,8 @@ static int ppm_lcmoff_fb_notifier_callback(struct notifier_block *self,
 	return 0;
 }
 
-static struct notifier_block ppm_lcmoff_fb_notifier = {
-	.notifier_call = ppm_lcmoff_fb_notifier_callback,
+static struct notifier_block ppm_lcmoff_disp_notifier = {
+	.notifier_call = ppm_lcmoff_disp_notifier_callback,
 };
 
 static int ppm_lcmoff_min_freq_proc_show(struct seq_file *m, void *v)
@@ -195,7 +194,7 @@ static int __init ppm_lcmoff_policy_init(void)
 		}
 	}
 
-	if (fb_register_client(&ppm_lcmoff_fb_notifier)) {
+	if (mtk_disp_notifier_register("ppm", &ppm_lcmoff_disp_notifier)) {
 		ppm_err("@%s: lcmoff policy register FB client failed!\n",
 			__func__);
 		ret = -EINVAL;
@@ -226,7 +225,7 @@ static void __exit ppm_lcmoff_policy_exit(void)
 {
 	FUNC_ENTER(FUNC_LV_POLICY);
 
-	fb_unregister_client(&ppm_lcmoff_fb_notifier);
+	mtk_disp_notifier_unregister(&ppm_lcmoff_disp_notifier);
 
 	ppm_main_unregister_policy(&lcmoff_policy);
 
