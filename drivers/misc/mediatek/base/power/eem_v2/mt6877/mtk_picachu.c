@@ -3,6 +3,7 @@
  * Copyright (c) 2019 MediaTek Inc.
 */
 
+#include <mt-plat/sync_write.h>
 #include <linux/init.h>
 #include <linux/module.h>
 #include <linux/kernel.h>
