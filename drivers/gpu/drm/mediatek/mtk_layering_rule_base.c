@@ -3156,21 +3156,66 @@ int mtk_layering_rule_ioctl(struct drm_device *dev, void *data,
 	return 0;
 }
 
+int mtk_layering_rule_ioctl_v1(struct file *file, unsigned long arg)
+{
+	struct drm_mtk_layering_info_v1 v1;
+	struct drm_mtk_layering_info data = {};
+	int ret, i;
+
+	if (copy_from_user(&v1, (void __user *)arg, sizeof(v1)))
+		return -EFAULT;
+
+	for (i = 0; i < ARRAY_SIZE(v1.input_config); i++) {
+		data.input_config[i] = v1.input_config[i];
+		data.disp_mode[i] = v1.disp_mode[i];
+		data.disp_mode_idx[i] = v1.disp_mode_idx[i];
+		data.layer_num[i] = v1.layer_num[i];
+		data.gles_head[i] = v1.gles_head[i];
+		data.gles_tail[i] = v1.gles_tail[i];
+		data.mml_cfg[i] = v1.mml_cfg[i];
+	}
+	data.hrt_num = v1.hrt_num;
+	data.res_idx = v1.res_idx;
+	data.hrt_weight = v1.hrt_weight;
+	data.hrt_idx = v1.hrt_idx;
+
+	ret = drm_ioctl_kernel(file, mtk_layering_rule_ioctl, &data,
+			       DRM_AUTH | DRM_RENDER_ALLOW);
+	if (ret)
+		return ret;
+
+	for (i = 0; i < ARRAY_SIZE(v1.input_config); i++) {
+		v1.disp_mode[i] = data.disp_mode[i];
+		v1.disp_mode_idx[i] = data.disp_mode_idx[i];
+		v1.layer_num[i] = data.layer_num[i];
+		v1.gles_head[i] = data.gles_head[i];
+		v1.gles_tail[i] = data.gles_tail[i];
+	}
+	v1.hrt_num = data.hrt_num;
+	v1.res_idx = data.res_idx;
+	v1.hrt_weight = data.hrt_weight;
+	v1.hrt_idx = data.hrt_idx;
+
+	return copy_to_user((void __user *)arg, &v1, sizeof(v1)) ? -EFAULT : 0;
+}
+
 #if IS_ENABLED(CONFIG_COMPAT)
 struct drm_mtk_layering_info_32 {
-	compat_uptr_t input_config[3];
-	int disp_mode[3];
+	compat_uptr_t input_config[LYE_CRTC];
+	int disp_mode[LYE_CRTC];
 	/* index of crtc display mode including resolution, fps... */
-	int disp_mode_idx[3];
-	int layer_num[3];
-	int gles_head[3];
-	int gles_tail[3];
+	int disp_mode_idx[LYE_CRTC];
+	int layer_num[LYE_CRTC];
+	int gles_head[LYE_CRTC];
+	int gles_tail[LYE_CRTC];
 	int hrt_num;
+	uint32_t disp_idx;
+	uint32_t disp_list;
 	/* res_idx: SF/HWC selects which resolution to use */
 	int res_idx;
 	uint32_t hrt_weight;
 	uint32_t hrt_idx;
-	compat_uptr_t mml_frame_info[3];
+	compat_uptr_t mml_frame_info[LYE_CRTC];
 };
 
 int mtk_layering_rule_ioctl_compat(struct file *file, unsigned int cmd,
@@ -3182,7 +3227,7 @@ int mtk_layering_rule_ioctl_compat(struct file *file, unsigned int cmd,
 
 	if (copy_from_user(&data32, (void __user *)arg, sizeof(data32)))
 		return -EFAULT;
-	for (i = 0; i < 3; i++) {
+	for (i = 0; i < LYE_CRTC; i++) {
 		data.input_config[i] = compat_ptr(data32.input_config[i]);
 		data.disp_mode[i] = data32.disp_mode[i];
 		data.disp_mode_idx[i] = data32.disp_mode_idx[i];
@@ -3191,6 +3236,8 @@ int mtk_layering_rule_ioctl_compat(struct file *file, unsigned int cmd,
 		data.gles_tail[i] = data32.gles_tail[i];
 	}
 	data.hrt_num = data32.hrt_num;
+	data.disp_idx = data32.disp_idx;
+	data.disp_list = data32.disp_list;
 	data.res_idx = data32.res_idx;
 	data.hrt_weight = data32.hrt_weight;
 	data.hrt_idx = data32.hrt_idx;
@@ -3200,7 +3247,7 @@ int mtk_layering_rule_ioctl_compat(struct file *file, unsigned int cmd,
 	if (err)
 		return err;
 
-	for (i = 0; i < 3; i++) {
+	for (i = 0; i < LYE_CRTC; i++) {
 		//data32.input_config[i] = ptr_to_compat(data.input_config[i]);
 		data32.disp_mode[i] = data.disp_mode[i];
 		data32.disp_mode_idx[i] = data.disp_mode_idx[i];
@@ -3209,6 +3256,8 @@ int mtk_layering_rule_ioctl_compat(struct file *file, unsigned int cmd,
 		data32.gles_tail[i] = data.gles_tail[i];
 	}
 	data32.hrt_num = data.hrt_num;
+	data32.disp_idx = data.disp_idx;
+	data32.disp_list = data.disp_list;
 	data32.res_idx = data.res_idx;
 	data32.hrt_weight = data.hrt_weight;
 	data32.hrt_idx = data.hrt_idx;

@@ -3360,11 +3360,20 @@ long mtk_drm_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg
 }
 #endif
 
+static long mtk_drm_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+{
+	if (DRM_IOCTL_NR(cmd) == DRM_COMMAND_BASE + DRM_MTK_LAYERING_RULE &&
+	    _IOC_SIZE(cmd) == sizeof(struct drm_mtk_layering_info_v1))
+		return mtk_layering_rule_ioctl_v1(filp, arg);
+
+	return drm_ioctl(filp, cmd, arg);
+}
+
 static const struct file_operations mtk_drm_fops = {
 	.owner = THIS_MODULE,
 	.open = drm_open,
 	.release = drm_release,
-	.unlocked_ioctl = drm_ioctl,
+	.unlocked_ioctl = mtk_drm_ioctl,
 	.mmap = mtk_drm_gem_mmap,
 	.poll = drm_poll,
 	.read = drm_read,

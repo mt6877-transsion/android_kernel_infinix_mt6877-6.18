@@ -213,6 +213,22 @@ void mtk_rollback_compress_layer_to_GPU(struct drm_mtk_layering_info *disp_info,
 					int disp_idx, int i);
 bool mtk_is_layer_id_valid(struct drm_mtk_layering_info *disp_info,
 			   int disp_idx, int i);
+/* The request of older composers, for three displays */
+struct drm_mtk_layering_info_v1 {
+	struct drm_mtk_layer_config __user *input_config[3];
+	int disp_mode[3];
+	int disp_mode_idx[3];
+	int layer_num[3];
+	int gles_head[3];
+	int gles_tail[3];
+	int hrt_num;
+	int res_idx;
+	uint32_t hrt_weight;
+	uint32_t hrt_idx;
+	struct mml_frame_info *mml_cfg[3];
+};
+
+int mtk_layering_rule_ioctl_v1(struct file *file, unsigned long arg);
 int mtk_layering_rule_ioctl(struct drm_device *drm, void *data,
 	struct drm_file *file_priv);
 #if IS_ENABLED(CONFIG_COMPAT)
