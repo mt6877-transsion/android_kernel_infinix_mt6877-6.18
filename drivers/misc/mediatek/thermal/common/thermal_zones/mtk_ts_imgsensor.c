@@ -222,12 +222,13 @@ int get_image_sensor_state(void)
 static int mtk_imgs_get_index(struct thermal_zone_device *thermal)
 {
 	/* ex: tzimgs0, tzimgs1, ..., and tzimgs10 */
+	const char *type = thermal_zone_device_type(thermal);
 	int index;
 
-	index = thermal->type[6] - '0';
+	index = type[6] - '0';
 
-	if (thermal->type[7] != '\0')
-		index = index * 10 + thermal->type[7] - '0';
+	if (type[7] != '\0')
+		index = index * 10 + type[7] - '0';
 
 	if (index < 0 || index >= TS_ENUM_MAX)
 		index = 0;
@@ -290,7 +291,7 @@ static int mtk_imgs_get_temp(struct thermal_zone_device *thermal, int *t)
 			curr_temp = -127000;
 			g_tsData[index].cTemp = curr_temp;
 			*t = curr_temp;
-			thermal->polling_delay_jiffies = 0;
+			mtk_thermal_zone_set_polling(thermal, 0);
 
 			set_image_sensor_state(index, power_off);
 			return 0;
@@ -338,20 +339,22 @@ static int mtk_imgs_get_temp(struct thermal_zone_device *thermal, int *t)
 	*t = curr_temp;
 
 	if ((int)*t >= polling_trip_temp1)
-		thermal->polling_delay_jiffies =
-			msecs_to_jiffies(g_tsData[index].interval);
+		mtk_thermal_zone_set_polling(thermal,
+					     msecs_to_jiffies(g_tsData[index].interval));
 	else if ((int)*t < polling_trip_temp2)
-		thermal->polling_delay_jiffies = msecs_to_jiffies(
-			g_tsData[index].interval * polling_factor2);
+		mtk_thermal_zone_set_polling(thermal,
+					     msecs_to_jiffies(g_tsData[index].interval * polling_factor2));
 	else
-		thermal->polling_delay_jiffies = msecs_to_jiffies(
-			g_tsData[index].interval * polling_factor1);
+		mtk_thermal_zone_set_polling(thermal,
+					     msecs_to_jiffies(g_tsData[index].interval * polling_factor1));
 
 	return 0;
 }
 
-static int mtk_imgs_bind(
-struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+static bool mtk_imgs_should_bind(struct thermal_zone_device *thermal,
+				 const struct thermal_trip *trip,
+				 struct thermal_cooling_device *cdev,
+				 struct cooling_spec *c)
 {
 	int table_val = -1, index, i;
 
@@ -366,52 +369,11 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 	}
 
 	if (table_val == -1)
-		return 0;
+		return false;
 
 	mtk_imgs_dprintk("[%s ts %d] %s\n", __func__, index, cdev->type);
 
-	if (mtk_thermal_zone_bind_cooling_device(thermal, table_val, cdev)) {
-		mtk_imgs_dprintk(
-			"[%s ts %d] error binding cooling dev\n", __func__,
-			index);
-		return -EINVAL;
-	}
-
-	mtk_imgs_dprintk("[%s ts %d] binding OK, %d\n", __func__,
-						index, table_val);
-
-	return 0;
-}
-
-static int mtk_imgs_unbind(
-struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
-{
-	int table_val = -1, index, i;
-
-	index = mtk_imgs_get_index(thermal);
-	mtk_imgs_dprintk("[%s ts%d]\n", __func__, index);
-
-	for (i = 0; i < 10; i++) {
-		if (!strcmp(cdev->type, g_tsData[index].bind[i])) {
-			table_val = i;
-			break;
-		}
-	}
-
-	if (table_val == -1)
-		return 0;
-
-	mtk_imgs_dprintk("[%s ts %d] %s\n", __func__, index, cdev->type);
-
-	if (thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
-		mtk_imgs_dprintk(
-			"[%s ts %d] error unbinding cooling dev\n", __func__,
-									index);
-		return -EINVAL;
-	}
-
-	mtk_imgs_dprintk("[%s ts %d] unbinding OK\n", __func__, index);
-	return 0;
+	return table_val == mtk_thermal_trip_id(trip);
 }
 
 static int mtk_imgs_change_mode(
@@ -440,7 +402,7 @@ static void mtkts_allts_cancel_timer(void)
 			continue;
 
 		if (g_tsData[i].thz_dev) {
-			cancel_delayed_work(&(g_tsData[i].thz_dev->poll_queue));
+			mtk_thermal_zone_stop_polling(g_tsData[i].thz_dev);
 			g_tsData[i].isTimerCancelled = 1;
 		}
 
@@ -463,9 +425,7 @@ static void mtkts_allts_start_timer(void)
 			continue;
 
 		if (g_tsData[i].thz_dev != NULL && g_tsData[i].interval != 0) {
-			mod_delayed_work(system_freezable_power_efficient_wq,
-				&(g_tsData[i].thz_dev->poll_queue),
-				round_jiffies(msecs_to_jiffies(1000)));
+			mtk_thermal_zone_start_polling(g_tsData[i].thz_dev, msecs_to_jiffies(1000));
 			g_tsData[i].isTimerCancelled = 0;
 		}
 		up(&g_tsData[i].sem_mutex);
@@ -475,8 +435,7 @@ static void mtkts_allts_start_timer(void)
 
 /* bind callback functions to thermalzone */
 static struct thermal_zone_device_ops mtk_imgs_dev_ops = {
-	.bind = mtk_imgs_bind,
-	.unbind = mtk_imgs_unbind,
+	.should_bind = mtk_imgs_should_bind,
 	.get_temp = mtk_imgs_get_temp,
 	.change_mode = mtk_imgs_change_mode,
 	.get_crit_temp = mtk_imgs_get_crit_temp,

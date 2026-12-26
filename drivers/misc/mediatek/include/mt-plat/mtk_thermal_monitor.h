@@ -20,7 +20,6 @@
 #define mtk_thermal_zone_device_unregister    thermal_zone_device_unregister
 #define mtk_thermal_cooling_device_unregister thermal_cooling_device_unregister
 #define mtk_thermal_cooling_device_register   thermal_cooling_device_register
-#define mtk_thermal_zone_bind_cooling_device  thermal_zone_bind_cooling_device
 
 #else
 
@@ -57,9 +56,17 @@ extern
 void mtk_thermal_cooling_device_unregister_wrapper
 (struct thermal_cooling_device *cdev);
 
-extern int mtk_thermal_zone_bind_cooling_device_wrapper
-(struct thermal_zone_device *tz, int trip,
-struct thermal_cooling_device *cdev);
+void mtk_thermal_zone_set_polling(struct thermal_zone_device *tz,
+				  unsigned long delay);
+void mtk_thermal_zone_start_polling(struct thermal_zone_device *tz,
+				    unsigned long delay);
+void mtk_thermal_zone_stop_polling(struct thermal_zone_device *tz);
+
+/* Index of @trip in the table given to mtk_thermal_zone_device_register() */
+static inline int mtk_thermal_trip_id(const struct thermal_trip *trip)
+{
+	return (uintptr_t)trip->priv;
+}
 
 extern int mtk_thermal_zone_bind_trigger_trip
 (struct thermal_zone_device *tz, int trip, int mode);
@@ -74,9 +81,6 @@ extern int mtk_thermal_zone_bind_trigger_trip
 
 #define mtk_thermal_cooling_device_register	\
 		mtk_thermal_cooling_device_register_wrapper
-
-#define mtk_thermal_zone_bind_cooling_device	\
-		mtk_thermal_zone_bind_cooling_device_wrapper
 
 #endif
 

@@ -528,15 +528,17 @@ static void wmt_cal_stats(struct timer_list *t)
 	//return 0;
 }
 
-static int wmt_thz_bind(struct thermal_zone_device *thz_dev,
-			struct thermal_cooling_device *cool_dev)
+static bool wmt_thz_should_bind(struct thermal_zone_device *thz_dev,
+				const struct thermal_trip *trip,
+				struct thermal_cooling_device *cool_dev,
+				struct cooling_spec *c)
 {
 	int table_val = 0;
 
 	wmt_tm_dprintk("%s\n", __func__);
 
 	if (!pg_wmt_tm)
-		return -EINVAL;
+		return false;
 
 	if (!strcmp(cool_dev->type, g_bind0)) {
 		table_val = 0;
@@ -569,68 +571,9 @@ static int wmt_thz_bind(struct thermal_zone_device *thz_dev,
 		table_val = 9;
 		wmt_tm_dprintk("[%s] %s\n", __func__, cool_dev->type);
 	} else
-		return 0;
+		return false;
 
-	if (mtk_thermal_zone_bind_cooling_device(
-		thz_dev, table_val, cool_dev)) {
-		wmt_tm_info("%s binding fail\n", __func__);
-		return -EINVAL;
-	}
-
-	wmt_tm_dprintk("%s binding OK\n", __func__);
-	return 0;
-}
-
-static int wmt_thz_unbind(struct thermal_zone_device *thz_dev,
-			  struct thermal_cooling_device *cool_dev)
-{
-	int table_val = 0;
-
-	wmt_tm_dprintk("%s\n", __func__);
-
-	if (!pg_wmt_tm)
-		return -EINVAL;
-
-	if (!strcmp(cool_dev->type, g_bind0)) {
-		table_val = 0;
-		wmt_tm_dprintk("%s %s\n", __func__, cool_dev->type);
-	} else if (!strcmp(cool_dev->type, g_bind1)) {
-		table_val = 1;
-		wmt_tm_dprintk("%s %s\n", __func__, cool_dev->type);
-	} else if (!strcmp(cool_dev->type, g_bind2)) {
-		table_val = 2;
-		wmt_tm_dprintk("%s %s\n", __func__, cool_dev->type);
-	} else if (!strcmp(cool_dev->type, g_bind3)) {
-		table_val = 3;
-		wmt_tm_dprintk("%s %s\n", __func__, cool_dev->type);
-	} else if (!strcmp(cool_dev->type, g_bind4)) {
-		table_val = 4;
-		wmt_tm_dprintk("%s %s\n", __func__, cool_dev->type);
-	} else if (!strcmp(cool_dev->type, g_bind5)) {
-		table_val = 5;
-		wmt_tm_dprintk("%s %s\n", __func__, cool_dev->type);
-	} else if (!strcmp(cool_dev->type, g_bind6)) {
-		table_val = 6;
-		wmt_tm_dprintk("%s %s\n", __func__, cool_dev->type);
-	} else if (!strcmp(cool_dev->type, g_bind7)) {
-		table_val = 7;
-		wmt_tm_dprintk("%s %s\n", __func__, cool_dev->type);
-	} else if (!strcmp(cool_dev->type, g_bind8)) {
-		table_val = 8;
-		wmt_tm_dprintk("%s %s\n", __func__, cool_dev->type);
-	} else if (!strcmp(cool_dev->type, g_bind9)) {
-		table_val = 9;
-		wmt_tm_dprintk("%s %s\n", __func__, cool_dev->type);
-	} else
-		return 0;
-
-	if (thermal_zone_unbind_cooling_device(thz_dev, table_val, cool_dev)) {
-		wmt_tm_info("%s error unbinding cooling dev\n", __func__);
-		return -EINVAL;
-	}
-
-	wmt_tm_dprintk("%s unbinding OK\n", __func__);
-	return 0;
+	return table_val == mtk_thermal_trip_id(trip);
 }
 
 static int wmt_thz_get_temp(struct thermal_zone_device *thz_dev, int *pv)
@@ -686,7 +629,7 @@ static int wmt_thz_get_temp(struct thermal_zone_device *thz_dev, int *pv)
 	else
 		polling_delay = g_wmt_tm.linux_if.interval * polling_factor1;
 
-	thz_dev->polling_delay_jiffies = msecs_to_jiffies(polling_delay);
+	mtk_thermal_zone_set_polling(thz_dev, msecs_to_jiffies(polling_delay));
 
 	return 0;
 }
@@ -1418,7 +1361,7 @@ static void mtkts_wmt_cancel_thermal_timer(void)
 		return;
 
 	if (p_linux_if->thz_dev) {
-		cancel_delayed_work(&(p_linux_if->thz_dev->poll_queue));
+		mtk_thermal_zone_stop_polling(p_linux_if->thz_dev);
 		isTimerCancelled = 1;
 	}
 
@@ -1447,17 +1390,14 @@ static void mtkts_wmt_start_thermal_timer(void)
 		return;
 
 	if (p_linux_if->thz_dev != NULL && p_linux_if->interval != 0) {
-		mod_delayed_work(system_freezable_power_efficient_wq,
-					&(p_linux_if->thz_dev->poll_queue),
-					round_jiffies(msecs_to_jiffies(2000)));
+		mtk_thermal_zone_start_polling(p_linux_if->thz_dev, msecs_to_jiffies(2000));
 		isTimerCancelled = 0;
 	}
 	up(&sem_mutex);
 }
 
 static struct thermal_zone_device_ops wmt_thz_dev_ops = {
-	.bind = wmt_thz_bind,
-	.unbind = wmt_thz_unbind,
+	.should_bind = wmt_thz_should_bind,
 	.get_temp = wmt_thz_get_temp,
 	.change_mode = wmt_thz_change_mode,
 	.get_crit_temp = wmt_thz_get_crit_temp,

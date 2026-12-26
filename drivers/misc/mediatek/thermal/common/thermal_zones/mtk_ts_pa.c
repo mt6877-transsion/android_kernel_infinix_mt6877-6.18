@@ -244,20 +244,22 @@ static int mtktspa_get_temp(struct thermal_zone_device *thermal, int *t)
 	*t = mtktspa_get_hw_temp();
 
 	if ((int)*t >= polling_trip_temp1)
-		thermal->polling_delay_jiffies =
-			msecs_to_jiffies(interval * 1000);
+		mtk_thermal_zone_set_polling(thermal,
+					     msecs_to_jiffies(interval * 1000));
 	else if ((int)*t < polling_trip_temp2)
-		thermal->polling_delay_jiffies =
-			msecs_to_jiffies(interval * polling_factor2);
+		mtk_thermal_zone_set_polling(thermal,
+					     msecs_to_jiffies(interval * polling_factor2));
 	else
-		thermal->polling_delay_jiffies =
-			msecs_to_jiffies(interval * polling_factor1);
+		mtk_thermal_zone_set_polling(thermal,
+					     msecs_to_jiffies(interval * polling_factor1));
 
 	return 0;
 }
 
-static int mtktspa_bind(
-struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+static bool mtktspa_should_bind(struct thermal_zone_device *thermal,
+				const struct thermal_trip *trip,
+				struct thermal_cooling_device *cdev,
+				struct cooling_spec *c)
 {
 	int table_val = 0;
 
@@ -292,65 +294,9 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 		table_val = 9;
 		mtktspa_dprintk("[%s] %s\n", __func__, cdev->type);
 	} else
-		return 0;
+		return false;
 
-
-	if (mtk_thermal_zone_bind_cooling_device(thermal, table_val, cdev)) {
-		mtktspa_dprintk("[%s] error binding cooling dev\n", __func__);
-		return -EINVAL;
-	}
-
-	mtktspa_dprintk("[%s] binding OK\n", __func__);
-	return 0;
-}
-
-static int mtktspa_unbind(
-struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
-{
-	int table_val = 0;
-
-	if (!strcmp(cdev->type, g_bind0)) {
-		table_val = 0;
-		mtktspa_dprintk("[%s] %s\n", __func__, cdev->type);
-	} else if (!strcmp(cdev->type, g_bind1)) {
-		table_val = 1;
-		mtktspa_dprintk("[%s] %s\n", __func__, cdev->type);
-	} else if (!strcmp(cdev->type, g_bind2)) {
-		table_val = 2;
-		mtktspa_dprintk("[%s] %s\n", __func__, cdev->type);
-	} else if (!strcmp(cdev->type, g_bind3)) {
-		table_val = 3;
-		mtktspa_dprintk("[%s] %s\n", __func__, cdev->type);
-	} else if (!strcmp(cdev->type, g_bind4)) {
-		table_val = 4;
-		mtktspa_dprintk("[%s] %s\n", __func__, cdev->type);
-	} else if (!strcmp(cdev->type, g_bind5)) {
-		table_val = 5;
-		mtktspa_dprintk("[%s] %s\n", __func__, cdev->type);
-	} else if (!strcmp(cdev->type, g_bind6)) {
-		table_val = 6;
-		mtktspa_dprintk("[%s] %s\n", __func__, cdev->type);
-	} else if (!strcmp(cdev->type, g_bind7)) {
-		table_val = 7;
-		mtktspa_dprintk("[%s] %s\n", __func__, cdev->type);
-	} else if (!strcmp(cdev->type, g_bind8)) {
-		table_val = 8;
-		mtktspa_dprintk("[%s] %s\n", __func__, cdev->type);
-	} else if (!strcmp(cdev->type, g_bind9)) {
-		table_val = 9;
-		mtktspa_dprintk("[%s] %s\n", __func__, cdev->type);
-	} else
-		return 0;
-
-	if (thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
-		mtktspa_dprintk(
-			"[%s] error unbinding cooling dev\n", __func__);
-
-		return -EINVAL;
-	}
-
-	mtktspa_dprintk("[%s] unbinding OK\n", __func__);
-	return 0;
+	return table_val == mtk_thermal_trip_id(trip);
 }
 
 static int mtktspa_change_mode(
@@ -369,8 +315,7 @@ struct thermal_zone_device *thermal, int *temperature)
 
 /* bind callback functions to thermalzone */
 static struct thermal_zone_device_ops mtktspa_dev_ops = {
-	.bind = mtktspa_bind,
-	.unbind = mtktspa_unbind,
+	.should_bind = mtktspa_should_bind,
 	.get_temp = mtktspa_get_temp,
 	.change_mode = mtktspa_change_mode,
 	.get_crit_temp = mtktspa_get_crit_temp,
@@ -664,7 +609,7 @@ static void mtkts_pa_cancel_thermal_timer(void)
 		return;
 
 	if (thz_dev) {
-		cancel_delayed_work(&(thz_dev->poll_queue));
+		mtk_thermal_zone_stop_polling(thz_dev);
 		isTimerCancelled = 1;
 	}
 
@@ -686,9 +631,7 @@ static void mtkts_pa_start_thermal_timer(void)
 		return;
 
 	if (thz_dev != NULL && interval != 0) {
-		mod_delayed_work(system_freezable_power_efficient_wq,
-					&(thz_dev->poll_queue),
-					round_jiffies(msecs_to_jiffies(3000)));
+		mtk_thermal_zone_start_polling(thz_dev, msecs_to_jiffies(3000));
 		isTimerCancelled = 0;
 	}
 	up(&sem_mutex);

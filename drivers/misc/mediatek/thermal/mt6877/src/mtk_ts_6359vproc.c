@@ -81,14 +81,14 @@ static int mt6359vproc_get_temp(struct thermal_zone_device *thermal, int *t)
 	mt6359vproc_cur_temp = *t;
 
 	if ((int)*t >= polling_trip_temp1)
-		thermal->polling_delay_jiffies =
-			msecs_to_jiffies(interval * 1000);
+		mtk_thermal_zone_set_polling(thermal,
+					     msecs_to_jiffies(interval * 1000));
 	else if ((int)*t < polling_trip_temp2)
-		thermal->polling_delay_jiffies =
-			msecs_to_jiffies(interval * polling_factor2);
+		mtk_thermal_zone_set_polling(thermal,
+					     msecs_to_jiffies(interval * polling_factor2));
 	else
-		thermal->polling_delay_jiffies =
-			msecs_to_jiffies(interval * polling_factor1);
+		mtk_thermal_zone_set_polling(thermal,
+					     msecs_to_jiffies(interval * polling_factor1));
 
 	return 0;
 }
@@ -108,48 +108,21 @@ static int mt6359vproc_cdev_trip(const char *type)
 	return -ENOENT;
 }
 
-static int mt6359vproc_bind
-(struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+static bool mt6359vproc_should_bind(struct thermal_zone_device *thermal,
+				    const struct thermal_trip *trip,
+				    struct thermal_cooling_device *cdev,
+				    struct cooling_spec *c)
 {
 	int table_val = mt6359vproc_cdev_trip(cdev->type);
 
 	if (table_val == -ENOENT)
-		return 0;
-	if (table_val < 0 || table_val >= thermal_zone_get_num_trips(thermal))
-		return -EINVAL;
+		return false;
+	if (table_val < 0 || table_val >= num_trip)
+		return false;
 
 	mtktspmic_dprintk("[%s] %s\n", __func__, cdev->type);
-	if (mtk_thermal_zone_bind_cooling_device(thermal, table_val, cdev)) {
-		mtktspmic_dprintk("[%s] binding fail\n", __func__);
-		return -EINVAL;
-	}
 
-	mtktspmic_dprintk("[%s] binding OK, %s, trip:%d\n", __func__,
-		cdev->type, table_val);
-
-	return 0;
-}
-
-static int mt6359vproc_unbind(struct thermal_zone_device *thermal,
-			    struct thermal_cooling_device *cdev)
-{
-	int table_val = mt6359vproc_cdev_trip(cdev->type);
-
-	if (table_val == -ENOENT)
-		return 0;
-	if (table_val < 0 || table_val >= thermal_zone_get_num_trips(thermal))
-		return -EINVAL;
-
-	mtktspmic_dprintk("[%s] %s\n", __func__, cdev->type);
-	if (thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
-		mtktspmic_dprintk("[%s] unbinding fail\n", __func__);
-		return -EINVAL;
-	}
-
-	mtktspmic_dprintk("[%s] unbinding OK, %s, trip:%d\n", __func__,
-		cdev->type, table_val);
-
-	return 0;
+	return table_val == mtk_thermal_trip_id(trip);
 }
 
 static int mt6359vproc_change_mode
@@ -168,8 +141,7 @@ static int mt6359vproc_get_crit_temp
 
 /* bind callback functions to thermalzone */
 static struct thermal_zone_device_ops mt6359vproc_dev_ops = {
-	.bind = mt6359vproc_bind,
-	.unbind = mt6359vproc_unbind,
+	.should_bind = mt6359vproc_should_bind,
 	.get_temp = mt6359vproc_get_temp,
 	.change_mode = mt6359vproc_change_mode,
 	.get_crit_temp = mt6359vproc_get_crit_temp,
@@ -494,7 +466,7 @@ static void mt6359vproc_cancel_thermal_timer(void)
 		return;
 
 	if (thz_dev) {
-		cancel_delayed_work(&(thz_dev->poll_queue));
+		mtk_thermal_zone_stop_polling(thz_dev);
 		isTimerCancelled = 1;
 	}
 
@@ -513,9 +485,7 @@ static void mt6359vproc_start_thermal_timer(void)
 		return;
 
 	if (thz_dev != NULL && interval != 0)
-		mod_delayed_work(system_freezable_power_efficient_wq,
-				&(thz_dev->poll_queue),
-				round_jiffies(msecs_to_jiffies(1000)));
+		mtk_thermal_zone_start_polling(thz_dev, msecs_to_jiffies(1000));
 
 	up(&sem_mutex);
 }

@@ -485,20 +485,15 @@ static void tscpu_update_hw_protection(void)
 #endif
 }
 
-static int tscpu_bind
-(struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+static bool tscpu_should_bind(struct thermal_zone_device *thermal,
+			      const struct thermal_trip *trip,
+			      struct thermal_cooling_device *cdev,
+			      struct cooling_spec *c)
 {
 	int table_val = tscpu_cdev_trip(cdev->type);
 
-	if (table_val == -ENOENT)
-		return 0;
-	if (table_val < 0 || table_val >= thermal_zone_get_num_trips(thermal))
-		return -EINVAL;
-
-	if (mtk_thermal_zone_bind_cooling_device(thermal, table_val, cdev)) {
-		tscpu_warn("%s error binding cooling dev\n", __func__);
-		return -EINVAL;
-	}
+	if (table_val < 0 || table_val != mtk_thermal_trip_id(trip))
+		return false;
 
 	if (table_val == 1)
 		tc_mid_trip = trip_temp[1];
@@ -506,31 +501,7 @@ static int tscpu_bind
 		tscpu_update_hw_protection();
 
 	tscpu_printk("%s binding OK, %d\n", __func__, table_val);
-	return 0;
-}
-
-static int tscpu_unbind
-(struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
-{
-	int table_val = tscpu_cdev_trip(cdev->type);
-
-	if (table_val == -ENOENT)
-		return 0;
-	if (table_val < 0 || table_val >= thermal_zone_get_num_trips(thermal))
-		return -EINVAL;
-
-	if (thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
-		tscpu_warn("%s error unbinding cooling dev\n", __func__);
-		return -EINVAL;
-	}
-
-	if (table_val == 1) {
-		tc_mid_trip = -275000;
-		tscpu_update_hw_protection();
-	}
-
-	tscpu_printk("%s unbinding OK\n", __func__);
-	return 0;
+	return true;
 }
 
 static int tscpu_change_mode
@@ -614,11 +585,12 @@ static int tscpu_get_temp
 		/* it means next timeout will be in
 		 * interval/fast_polling_factor
 		 */
-		thermal->polling_delay_jiffies =
-			msecs_to_jiffies(interval / fast_polling_factor);
+		mtk_thermal_zone_set_polling(thermal,
+					     msecs_to_jiffies(interval / fast_polling_factor));
 	} else {
 		tscpu_next_fp_factor = 1;
-		thermal->polling_delay_jiffies = msecs_to_jiffies(interval);
+		mtk_thermal_zone_set_polling(thermal,
+					     msecs_to_jiffies(interval));
 	}
 #endif
 
@@ -626,11 +598,11 @@ static int tscpu_get_temp
 	if ((int)*t >= tscpu_polling_trip_temp1)
 		;
 	else if ((int)*t < tscpu_polling_trip_temp2)
-		thermal->polling_delay_jiffies =
-			msecs_to_jiffies(interval * tscpu_polling_factor2);
+		mtk_thermal_zone_set_polling(thermal,
+					     msecs_to_jiffies(interval * tscpu_polling_factor2));
 	else
-		thermal->polling_delay_jiffies =
-			msecs_to_jiffies(interval * tscpu_polling_factor1);
+		mtk_thermal_zone_set_polling(thermal,
+					     msecs_to_jiffies(interval * tscpu_polling_factor1));
 
 	/* tscpu_dprintk("tscpu_get_temp:thermal->polling_delay=%d\n",
 	 * thermal->polling_delay);
@@ -652,8 +624,7 @@ static int tscpu_get_temp
 
 /* bind callback functions to thermalzone */
 static struct thermal_zone_device_ops mtktscpu_dev_ops = {
-	.bind = tscpu_bind,
-	.unbind = tscpu_unbind,
+	.should_bind = tscpu_should_bind,
 	.get_temp = tscpu_get_temp,
 	.change_mode = tscpu_change_mode,
 	.get_crit_temp = tscpu_get_crit_temp,
@@ -1552,6 +1523,8 @@ static void tscpu_unregister_thermal(void)
 	tscpu_dprintk("%s\n", __func__);
 	if (thz_dev) {
 		mtk_thermal_zone_device_unregister(thz_dev);
+		tc_mid_trip = -275000;
+		tscpu_update_hw_protection();
 		thz_dev = NULL;
 	}
 
@@ -2413,7 +2386,7 @@ void tscpu_workqueue_cancel_timer(void)
 		return;
 
 	if (is_worktimer_en && thz_dev) {
-		cancel_delayed_work(&(thz_dev->poll_queue));
+		mtk_thermal_zone_stop_polling(thz_dev);
 		isTimerCancelled = 1;
 
 		tscpu_dprintk("[tTimer] workqueue stopping\n");
@@ -2428,7 +2401,7 @@ void tscpu_workqueue_cancel_timer(void)
 		return;
 
 	if (thz_dev) {
-		cancel_delayed_work(&(thz_dev->poll_queue));
+		mtk_thermal_zone_stop_polling(thz_dev);
 		isTimerCancelled = 1;
 	}
 	up(&sem_mutex);
@@ -2447,8 +2420,7 @@ void tscpu_workqueue_start_timer(void)
 		return;
 
 	if (!is_worktimer_en && thz_dev != NULL && interval != 0) {
-		mod_delayed_work(system_freezable_power_efficient_wq,
-						&(thz_dev->poll_queue), 0);
+		mtk_thermal_zone_start_polling(thz_dev, 0);
 		isTimerCancelled = 0;
 
 		tscpu_dprintk("[tTimer] workqueue starting\n");
@@ -2469,9 +2441,7 @@ void tscpu_workqueue_start_timer(void)
 
 	/* resume thermal framework polling when leaving deep idle */
 	if (thz_dev != NULL && interval != 0) {
-		mod_delayed_work(system_freezable_power_efficient_wq,
-				&(thz_dev->poll_queue),
-				round_jiffies(msecs_to_jiffies(1000)));
+		mtk_thermal_zone_start_polling(thz_dev, msecs_to_jiffies(1000));
 		isTimerCancelled = 0;
 	}
 	up(&sem_mutex);
