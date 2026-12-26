@@ -1605,7 +1605,7 @@ static signed int mt_fm_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static signed void mt_fm_remove(struct platform_device *pdev)
+static void mt_fm_remove(struct platform_device *pdev)
 {
 	WCN_DBG(FM_NTC | MAIN, "%s\n", __func__);
 

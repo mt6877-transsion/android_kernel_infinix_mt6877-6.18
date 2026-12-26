@@ -2360,11 +2360,11 @@ err:
 /***************************************
  * this function should never be called
  ****************************************/
-static int mt_scp_dvfs_pdrv_remove(struct platform_device *pdev)
+static void mt_scp_dvfs_pdrv_remove(struct platform_device *pdev)
 {
 	if (!scp_dvfs_enable) {
 		pr_notice("bypass scp dvfs pdrv remove\n");
-		return 0;
+		return;
 	}
 
 	kfree(dvfs.opp);
@@ -2372,8 +2372,6 @@ static int mt_scp_dvfs_pdrv_remove(struct platform_device *pdev)
 	kfree(dvfs.ulposc_hw.cali_val);
 	kfree(dvfs.ulposc_hw.cali_freq);
 	kfree(dvfs.ulposc_hw.cali_configs);
-
-	return 0;
 }
 
 static struct platform_driver mt_scp_dvfs_pdrv __refdata = {
