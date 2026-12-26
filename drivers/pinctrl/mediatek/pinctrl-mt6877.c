@@ -703,6 +703,7 @@ static const struct mtk_eint_hw mt6877_eint_hw = {
 	.ports     = 7,
 	.ap_num    = 128,
 	.db_cnt    = 32,
+	.db_time   = debounce_time_mt2701,
 };
 
 static const struct mtk_pin_reg_calc mt6877_reg_cals[PINCTRL_PIN_REG_MAX] = {

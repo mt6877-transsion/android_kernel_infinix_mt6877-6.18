@@ -473,6 +473,7 @@ int mtk_build_eint(struct mtk_pinctrl *hw, struct platform_device *pdev)
 {
 	struct device_node *np = pdev->dev.of_node, *node;
 	struct resource *res;
+	void __iomem *base;
 
 	if (!IS_ENABLED(CONFIG_EINT_MTK))
 		return 0;
@@ -492,7 +493,7 @@ int mtk_build_eint(struct mtk_pinctrl *hw, struct platform_device *pdev)
 			return -ENODEV;
 		}
 
-		hw->eint->base = devm_ioremap_resource(&pdev->dev, res);
+		base = devm_ioremap_resource(&pdev->dev, res);
 	} else {
 	#if (defined CONFIG_MACH_MT6739) || (defined CONFIG_MACH_MT6771)
 		node = of_parse_phandle(np, "reg_base_eint", 0);
@@ -501,15 +502,23 @@ int mtk_build_eint(struct mtk_pinctrl *hw, struct platform_device *pdev)
 	#endif /* CONFIG_MACH_MT6739 */
 		if (!node)
 			return -ENODEV;
-		hw->eint->base = of_iomap(node, 0);
+		base = of_iomap(node, 0);
 		of_node_put(node);
 	}
 
-	if (hw->eint->base == NULL)
+	if (!base)
 		return -ENOMEM;
 
-	if (IS_ERR(hw->eint->base))
-		return PTR_ERR(hw->eint->base);
+	if (IS_ERR(base))
+		return PTR_ERR(base);
+
+	hw->eint->nbase = 1;
+	hw->eint->base = devm_kmalloc_array(&pdev->dev, hw->eint->nbase,
+					    sizeof(*hw->eint->base), GFP_KERNEL);
+	if (!hw->eint->base)
+		return -ENOMEM;
+
+	hw->eint->base[0] = base;
 
 	hw->eint->irq = irq_of_parse_and_map(np, 0);
 	if (!hw->eint->irq)
@@ -523,7 +532,7 @@ int mtk_build_eint(struct mtk_pinctrl *hw, struct platform_device *pdev)
 	hw->eint->pctl = hw;
 	hw->eint->gpio_xlate = &mtk_eint_xt;
 
-	return mtk_eint_do_init(hw->eint);
+	return mtk_eint_do_init(hw->eint, NULL);
 }
 EXPORT_SYMBOL_GPL(mtk_build_eint);
 
