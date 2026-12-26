@@ -46,7 +46,7 @@
 #define CREATE_TRACE_POINTS
 #include "mtk_cm_mgr_platform_events.h"
 
-#include <linux/fb.h>
+#include <linux/mtk_disp_notify.h>
 #include <linux/notifier.h>
 
 #include <linux/pm_qos.h>
@@ -576,26 +576,25 @@ int cm_mgr_dram_opp = -1;
 int cm_mgr_dram_perf_opp = 2;
 int cm_mgr_dram_step_opp = 2;
 
-static int cm_mgr_fb_notifier_callback(struct notifier_block *self,
+static int cm_mgr_disp_notifier_callback(struct notifier_block *self,
 		unsigned long event, void *data)
 {
-	struct fb_event *evdata = data;
 	int blank;
 
-	if (event != FB_EVENT_BLANK)
+	if (event != MTK_DISP_EVENT_BLANK || !data)
 		return 0;
 
-	blank = *(int *)evdata->data;
+	blank = *(int *)data;
 
 	switch (blank) {
-	case FB_BLANK_UNBLANK:
+	case MTK_DISP_BLANK_UNBLANK:
 		pr_info("#@# %s(%d) SCREEN ON\n", __func__, __LINE__);
 		cm_mgr_blank_status = 0;
 #if defined(CONFIG_MTK_TINYSYS_SSPM_SUPPORT) && defined(USE_CM_MGR_AT_SSPM)
 		cm_mgr_to_sspm_command(IPI_CM_MGR_BLANK, 0);
 #endif /* CONFIG_MTK_TINYSYS_SSPM_SUPPORT */
 		break;
-	case FB_BLANK_POWERDOWN:
+	case MTK_DISP_BLANK_POWERDOWN:
 		pr_info("#@# %s(%d) SCREEN OFF\n", __func__, __LINE__);
 		cm_mgr_blank_status = 1;
 		cm_mgr_set_dram_level(-1);
@@ -612,8 +611,8 @@ static int cm_mgr_fb_notifier_callback(struct notifier_block *self,
 	return 0;
 }
 
-static struct notifier_block cm_mgr_fb_notifier = {
-	.notifier_call = cm_mgr_fb_notifier_callback,
+static struct notifier_block cm_mgr_disp_notifier = {
+	.notifier_call = cm_mgr_disp_notifier_callback,
 };
 
 #ifdef USE_IDLE_NOTIFY
@@ -924,9 +923,9 @@ int cm_mgr_platform_init(void)
 	cm_mgr_sched_pm_init();
 #endif /* !USE_CM_MGR_AT_SSPM */
 
-	r = fb_register_client(&cm_mgr_fb_notifier);
+	r = mtk_disp_notifier_register("cm_mgr", &cm_mgr_disp_notifier);
 	if (r) {
-		pr_info("FAILED TO REGISTER FB CLIENT (%d)\n", r);
+		pr_info("FAILED TO REGISTER DISP NOTIFIER (%d)\n", r);
 		return r;
 	}
 
