@@ -24,12 +24,10 @@
 ********************************************************************************
 */
 
-#ifdef MT7961
-#include "coda/mt7961/wf_wfdma_host_dma0.h"
-#else
+#ifdef MT7915
 #include "coda/mt7915/wf_wfdma_host_dma0.h"
-#endif
 #include "coda/mt7915/wf_wfdma_host_dma1.h"
+#endif
 
 #include "precomp.h"
 #include "wlan_lib.h"
@@ -891,6 +889,7 @@ void asicConnac2xWfdmaRxRingExtCtrl(
 		rx_ring, index);
 }
 
+#ifdef MT7915
 void asicConnac2xWfdmaManualPrefetch(
 	struct GLUE_INFO *prGlueInfo)
 {
@@ -960,6 +959,7 @@ void asicConnac2xWfdmaManualPrefetch(
 	HAL_MCR_WR(prAdapter,
 		WF_WFDMA_HOST_DMA1_WPDMA_RST_DTX_PTR_ADDR, 0xFFFFFFFF);
 }
+#endif /* MT7915 */
 
 void asicConnac2xEnablePlatformIRQ(struct ADAPTER *prAdapter)
 {

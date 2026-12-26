@@ -1223,8 +1223,10 @@ void asicConnac2xWfdmaRxRingExtCtrl(
 	struct GLUE_INFO *prGlueInfo,
 	struct RTMP_RX_RING *rx_ring,
 	uint32_t index);
+#ifdef MT7915
 void asicConnac2xWfdmaManualPrefetch(
 	struct GLUE_INFO *prGlueInfo);
+#endif
 void asicConnac2xEnablePlatformIRQ(
 	struct ADAPTER *prAdapter);
 void asicConnac2xDisablePlatformIRQ(
