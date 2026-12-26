@@ -9,6 +9,7 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/of_platform.h>
+#include <linux/platform_device.h>
 
 static const struct of_device_id bring_up_id_table[] = {
 	{ .compatible = "mediatek,clk-bring-up",},
