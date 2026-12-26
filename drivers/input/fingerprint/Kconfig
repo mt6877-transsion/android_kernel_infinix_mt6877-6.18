@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config TRAN_FINGERPRINT
+	bool "Chipone fingerprint sensor of the Infinix X6815D"
+	depends on SPI_MT65XX=y && DRM_MEDIATEK=y
+	help
+	  Say Y here to enable the kernel side of the Chipone fingerprint
+	  sensor on the Infinix X6815C and X6815D (h777). It controls the
+	  power, reset, clock and interrupt for the vendor HAL. The
+	  fingerprint data itself is handled in the secure world.
