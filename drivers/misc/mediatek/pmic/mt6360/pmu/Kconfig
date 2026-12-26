@@ -1,6 +1,9 @@
 config MFD_MT6360_PMU
 	bool "Support for MT6360 PMU part"
 	depends on I2C
+	select IIO
+	select IIO_BUFFER
+	select IIO_KFIFO_BUF
 	select MFD_CORE
 	select RT_REGMAP
 	help
