@@ -102,7 +102,7 @@ static int pmic_write_device(struct regmap *map,
 	return ret;
 }
 
-unsigned int __weak pmic_read_interface(unsigned int RegNum,
+unsigned int pmic_read_interface(unsigned int RegNum,
 				 unsigned int *val,
 				 unsigned int MASK,
 				 unsigned int SHIFT)
@@ -117,7 +117,7 @@ unsigned int __weak pmic_read_interface(unsigned int RegNum,
 	return abs(ret);
 }
 
-unsigned int __weak pmic_config_interface(unsigned int RegNum,
+unsigned int pmic_config_interface(unsigned int RegNum,
 				   unsigned int val,
 				   unsigned int MASK,
 				   unsigned int SHIFT)
@@ -138,7 +138,7 @@ unsigned int __weak pmic_config_interface(unsigned int RegNum,
 	return ret;
 }
 
-unsigned int __weak pmic_read_interface_nolock(unsigned int RegNum,
+unsigned int pmic_read_interface_nolock(unsigned int RegNum,
 					unsigned int *val,
 					unsigned int MASK,
 					unsigned int SHIFT)
@@ -149,7 +149,7 @@ unsigned int __weak pmic_read_interface_nolock(unsigned int RegNum,
 	return abs(ret);
 }
 
-unsigned int __weak pmic_config_interface_nolock(unsigned int RegNum,
+unsigned int pmic_config_interface_nolock(unsigned int RegNum,
 					  unsigned int val,
 					  unsigned int MASK,
 					  unsigned int SHIFT)

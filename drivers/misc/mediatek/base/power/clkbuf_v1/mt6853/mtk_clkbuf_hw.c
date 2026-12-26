@@ -15,6 +15,7 @@
 #include <linux/arm-smccc.h>
 #include <linux/soc/mediatek/mtk_sip_svc.h>
 #include <linux/syscore_ops.h>
+#include <linux/vmalloc.h>
 
 /* TODO: UFS no use clockbuff*/
 #if defined(CONFIG_MTK_UFS_SUPPORT)

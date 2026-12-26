@@ -22,7 +22,7 @@ ifeq ($(CONFIG_MACH_MT6781), y)
 else ifeq ($(CONFIG_MACH_MT6893), y)
 	obj-y += mt6885/
 else ifeq ($(CONFIG_MACH_MT6877), y)
-	obj-y += mt6885/
+	obj-y += mt6853/
 else
 	obj-y += $(subst ",,$(CONFIG_MTK_PLATFORM))/
 endif
