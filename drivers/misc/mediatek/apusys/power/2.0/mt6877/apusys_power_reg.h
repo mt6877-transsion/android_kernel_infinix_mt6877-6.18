@@ -6,11 +6,11 @@
 #include <linux/io.h>
 #include <sync_write.h>
 
+#include <linux/bits.h>
+
 /*
  * BIT Operation
  */
-#undef  BIT
-#define BIT(_bit_) (unsigned int)(1 << (_bit_))
 #define BITS(_bits_, _val_) ((((unsigned int) -1 >> (31 - ((1) ? _bits_))) \
 & ~((1U << ((0) ? _bits_)) - 1)) & ((_val_)<<((0) ? _bits_)))
 #define BITMASK(_bits_) (((unsigned int) -1 >> (31 - ((1) ? _bits_))) \
