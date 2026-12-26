@@ -10,7 +10,6 @@
 #include <linux/of_device.h>
 #include <linux/platform_device.h>
 #include <linux/pm_domain.h>
-#include <linux/pm_opp.h>
 #include <linux/regulator/consumer.h>
 #include <linux/slab.h>
 #include <linux/soc/mediatek/infracfg.h>
@@ -765,22 +764,6 @@ static int mtk_pd_set_performance(struct generic_pm_domain *genpd,
 	return 0;
 }
 
-static unsigned int mtk_pd_get_performance(struct generic_pm_domain *genpd,
-					   struct dev_pm_opp *opp)
-{
-	struct device_node *np;
-	unsigned int val = 0;
-
-	np = dev_pm_opp_get_of_node(opp);
-
-	if (np) {
-		of_property_read_u32(np, "opp-level", &val);
-		of_node_put(np);
-	}
-
-	return val;
-}
-
 static struct scp *init_scp(struct platform_device *pdev,
 			const struct scp_domain_data *scp_domain_data, int num,
 			const struct scp_ctrl_reg *scp_ctrl_reg,
@@ -928,8 +911,6 @@ static struct scp *init_scp(struct platform_device *pdev,
 			   "operating-points-v2", NULL);
 		if (count > 0) {
 			genpd->set_performance_state = mtk_pd_set_performance;
-			genpd->opp_to_performance_state =
-				mtk_pd_get_performance;
 		}
 	}
 
