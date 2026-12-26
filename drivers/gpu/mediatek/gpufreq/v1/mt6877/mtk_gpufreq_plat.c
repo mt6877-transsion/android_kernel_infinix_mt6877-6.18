@@ -1795,9 +1795,13 @@ unsigned int mt_gpufreq_get_leakage_mw(void)
 {
 	int temp = 0;
 #if MT_GPUFREQ_STATIC_PWR_READY2USE
-	unsigned int cur_vcore = __mt_gpufreq_get_cur_vgpu() / 100;
+	unsigned int cur_vcore;
 	int leak_power;
 #endif
+
+	/* The power budget asks as soon as the CPU DVFS is up */
+	if (mt_gpufreq_not_ready())
+		return 0;
 
 #ifdef CONFIG_THERMAL
 	temp = get_immediate_gpu_wrap() / 1000;
@@ -1806,6 +1810,7 @@ unsigned int mt_gpufreq_get_leakage_mw(void)
 #endif
 
 #if MT_GPUFREQ_STATIC_PWR_READY2USE
+	cur_vcore = __mt_gpufreq_get_cur_vgpu() / 100;
 	leak_power = mt_spower_get_leakage(MTK_SPOWER_GPU, cur_vcore, temp);
 	if (g_buck_on && leak_power > 0) {
 		g_lkg_pwr = leak_power;
@@ -1945,6 +1950,9 @@ void mt_gpufreq_batt_oc_callback(BATTERY_OC_LEVEL battery_oc_level)
 {
 	unsigned int batt_oc_limited_idx = LIMIT_IDX_DEFAULT;
 
+	if (mt_gpufreq_not_ready())
+		return;
+
 	if (battery_oc_level == BATTERY_OC_LEVEL_1) {
 		batt_oc_limited_idx =
 			mt_gpufreq_get_limited_idx_by_freq(
@@ -1976,6 +1984,9 @@ void mt_gpufreq_batt_percent_callback(
 		BATTERY_PERCENT_LEVEL battery_percent_level)
 {
 	unsigned int batt_percent_limited_idx = LIMIT_IDX_DEFAULT;
+
+	if (mt_gpufreq_not_ready())
+		return;
 
 	if (battery_percent_level == BATTERY_PERCENT_LEVEL_1) {
 		batt_percent_limited_idx =
@@ -2010,6 +2021,9 @@ void mt_gpufreq_low_batt_callback(LOW_BATTERY_LEVEL low_battery_level)
 {
 	unsigned int low_batt_limited_idx = LIMIT_IDX_DEFAULT;
 
+	if (mt_gpufreq_not_ready())
+		return;
+
 	if (low_battery_level == LOW_BATTERY_LEVEL_2) {
 		low_batt_limited_idx =
 			mt_gpufreq_get_limited_idx_by_freq(
@@ -2039,6 +2053,9 @@ void mt_gpufreq_low_batt_callback(LOW_BATTERY_LEVEL low_battery_level)
 void mt_gpufreq_thermal_protect(unsigned int limited_power)
 {
 	unsigned int thermal_limited_idx = LIMIT_IDX_DEFAULT;
+
+	if (mt_gpufreq_not_ready())
+		return;
 
 	mutex_lock(&mt_gpufreq_power_lock);
 
@@ -2073,6 +2090,9 @@ void mt_gpufreq_thermal_protect(unsigned int limited_power)
 void mt_gpufreq_set_power_limit_by_pbm(unsigned int limited_power)
 {
 	unsigned int pbm_limited_idx = LIMIT_IDX_DEFAULT;
+
+	if (mt_gpufreq_not_ready())
+		return;
 
 	mutex_lock(&mt_gpufreq_power_lock);
 
