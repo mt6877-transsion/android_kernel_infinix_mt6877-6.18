@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0
+obj-y += charger_class.o adapter_class.o mtk_charger.o mtk_chg_type_det.o
+obj-y += mtk_switch_charging.o mtk_switch_charging2.o mtk_linear_charging.o
+obj-y += mtk_pd_adapter.o mtk_pdc_intf.o mtk_pdc.o mtk_intf.o
+obj-y += mtk_pe40_intf.o mtk_pe40.o
+obj-$(CONFIG_MTK_PUMP_EXPRESS_PLUS_SUPPORT) += mtk_pe_intf.o
+obj-$(CONFIG_MTK_PUMP_EXPRESS_PLUS_20_SUPPORT) += mtk_pe20_intf.o
