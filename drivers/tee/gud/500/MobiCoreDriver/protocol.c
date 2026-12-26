@@ -13,8 +13,7 @@
  * GNU General Public License for more details.
  */
 
-#include "xen_be.h"
-#include "xen_fe.h"
+#include "main.h"
 #include "protocol_common.h"
 #include "protocol.h"
 
@@ -23,8 +22,6 @@ struct tee_protocol_fe_call_ops *fe_ops;
 typedef struct tee_protocol_ops *(*check_func_t)(void);
 
 static check_func_t check_funcs[] = {
-	xen_be_check,
-	xen_fe_check,
 	NULL
 };
 

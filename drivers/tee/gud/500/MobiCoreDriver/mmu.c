@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  */
 
-#include <asm/pgtable.h>
+#include <linux/pgtable.h>
 #include <linux/semaphore.h>
 #include <linux/completion.h>
 #include <linux/mutex.h>
@@ -24,19 +24,6 @@
 #include <linux/device.h>
 #include <linux/version.h>
 #include <linux/dma-buf.h>
-#ifdef CONFIG_DMA_SHARED_BUFFER
-#include <ion.h>
-#ifdef CONFIG_MTK_ION
-/* for mtk_ion, struct ion_buffer is decleared here */
-#include <ion_priv.h>
-#endif
-#endif
-
-#ifdef CONFIG_XEN
-/* To get the MFN */
-#include <linux/pfn.h>
-#include <xen/page.h>
-#endif
 
 #include "public/mc_user.h"
 
@@ -71,13 +58,13 @@ static inline long gup_local(struct mm_struct *mm, uintptr_t start,
 			     unsigned long nr_pages, int write,
 			     struct page **pages)
 {
-	unsigned int gup_flags = 0;
+	unsigned int gup_flags = FOLL_LONGTERM;
 
-	gup_flags |= FOLL_LONGTERM;
 	if (write)
 		gup_flags |= FOLL_WRITE;
 
-	return get_user_pages(start, nr_pages, gup_flags, pages, NULL);
+	return pin_user_pages_remote(mm, start, nr_pages, gup_flags, pages,
+				     NULL);
 }
 
 static inline long gup_local_repeat(struct mm_struct *mm, uintptr_t start,
@@ -147,14 +134,12 @@ static void tee_mmu_delete(struct tee_mmu *mmu)
 {
 	unsigned long chunk, nr_pages_left = mmu->nr_pages;
 
-#ifdef CONFIG_DMA_SHARED_BUFFER
 	if (mmu->dma_buf) {
-		dma_buf_unmap_attachment(mmu->attach, mmu->sgt,
-					 DMA_BIDIRECTIONAL);
+		dma_buf_unmap_attachment_unlocked(mmu->attach, mmu->sgt,
+						  DMA_BIDIRECTIONAL);
 		dma_buf_detach(mmu->dma_buf, mmu->attach);
 		dma_buf_put(mmu->dma_buf);
 	}
-#endif
 
 	/* Release all locked user space pages */
 	for (chunk = 0; chunk < mmu->nr_pmd_entries; chunk++) {
@@ -174,7 +159,7 @@ static void tee_mmu_delete(struct tee_mmu *mmu)
 			int i;
 
 			for (i = 0; i < nr_pages; i++, page++)
-				put_page(*page);
+				unpin_user_page(*page);
 
 			mmu->pages_locked -= nr_pages;
 		} else if (mmu->user) {
@@ -183,24 +168,15 @@ static void tee_mmu_delete(struct tee_mmu *mmu)
 			int i;
 
 			for (i = 0; i < nr_pages; i++) {
-#if defined(CONFIG_ARM)
-				{
-					pte = *pte64++;
-					/* Unused entries are 0 */
-					if (!pte)
-						break;
-				}
-#else
 				{
 					pte.pte = *pte64++;
 					/* Unused entries are 0 */
 					if (!pte.pte)
 						break;
 				}
-#endif
 
 				/* pte_page() cannot return NULL */
-				put_page(pte_page(pte));
+				unpin_user_page(pte_page(pte));
 			}
 
 			mmu->pages_locked -= nr_pages;
@@ -282,7 +258,6 @@ end:
 
 static bool mmu_get_dma_buffer(struct tee_mmu *mmu, int va)
 {
-#ifdef CONFIG_DMA_SHARED_BUFFER
 	struct dma_buf *buf;
 
 	buf = dma_buf_get(va);
@@ -294,7 +269,8 @@ static bool mmu_get_dma_buffer(struct tee_mmu *mmu, int va)
 	if (IS_ERR(mmu->attach))
 		goto err_attach;
 
-	mmu->sgt = dma_buf_map_attachment(mmu->attach, DMA_BIDIRECTIONAL);
+	mmu->sgt = dma_buf_map_attachment_unlocked(mmu->attach,
+						   DMA_BIDIRECTIONAL);
 	if (IS_ERR(mmu->sgt))
 		goto err_map;
 
@@ -305,7 +281,6 @@ err_map:
 
 err_attach:
 	dma_buf_put(mmu->dma_buf);
-#endif
 	return false;
 }
 
@@ -329,13 +304,6 @@ struct tee_mmu *tee_mmu_create(struct mm_struct *mm,
 	};
 	bool		writeable = buf->flags & MC_IO_MAP_OUTPUT;
 	int		ret = 0;
-
-#ifndef CONFIG_DMA_SHARED_BUFFER
-	if (buf->flags & MMU_ION_BUF) {
-		mc_dev_err(-EINVAL, "ION buffers not supported by kernel");
-		return ERR_PTR(-EINVAL);
-	}
-#endif
 
 	/* Check input arguments */
 	if (!(buf->flags & MMU_ION_BUF) && !buf->va)
@@ -429,7 +397,7 @@ struct tee_mmu *tee_mmu_create(struct mm_struct *mm,
 			long gup_ret;
 
 			/* Buffer was allocated in user space */
-			down_read(&mm->mmap_sem);
+			mmap_read_lock(mm);
 			/*
 			 * Always try to map read/write from a Linux PoV, so
 			 * Linux creates (page faults) the underlying pages if
@@ -447,7 +415,7 @@ struct tee_mmu *tee_mmu_create(struct mm_struct *mm,
 							   (uintptr_t)reader,
 							   nr_pages, 0, pages);
 			}
-			up_read(&mm->mmap_sem);
+			mmap_read_unlock(mm);
 			if (gup_ret < 0) {
 				ret = gup_ret;
 				mc_dev_err(ret, "failed to get user pages @%p",
@@ -459,7 +427,7 @@ struct tee_mmu *tee_mmu_create(struct mm_struct *mm,
 			if (gup_ret != nr_pages) {
 				mc_dev_err((int)gup_ret,
 					   "failed to get user pages");
-				release_pages(pages, gup_ret);
+				unpin_user_pages(pages, gup_ret);
 				ret = -EINVAL;
 				goto end;
 			}
@@ -525,63 +493,6 @@ struct tee_mmu *tee_mmu_wrap(struct tee_deleter *deleter, struct page **pages,
 			     const struct mcp_buffer_map *b_map)
 {
 	int ret = -EINVAL;
-#ifdef CONFIG_XEN
-	struct tee_mmu *mmu;
-	unsigned long chunk, nr_pages_left;
-
-	/* Allocate the struct */
-	mmu = tee_mmu_create_common(b_map);
-	if (IS_ERR(mmu))
-		return mmu;
-
-	nr_pages_left = mmu->nr_pages;
-	for (chunk = 0; chunk < mmu->nr_pmd_entries; chunk++) {
-		unsigned long nr_pages = nr_pages_left;
-		u64 *pte;
-		int i;
-
-		if (nr_pages > PTE_ENTRIES_MAX)
-			nr_pages = PTE_ENTRIES_MAX;
-
-		nr_pages_left -= nr_pages;
-
-		/* Allocate a page to hold ptes that describe buffer pages */
-		mmu->pte_tables[chunk].page = get_zeroed_page(GFP_KERNEL);
-		if (!mmu->pte_tables[chunk].page) {
-			ret = -ENOMEM;
-			goto err;
-		}
-		mmu->pages_created++;
-
-		/* Add page address to pmd table if needed */
-		mmu->pmd_table.entries[chunk] =
-			virt_to_phys(mmu->pte_tables[chunk].addr);
-
-		/* Convert to PTEs */
-		pte = &mmu->pte_tables[chunk].entries[0];
-
-		for (i = 0; i < nr_pages; i++, pages++, pte++) {
-			unsigned long phys;
-			unsigned long pfn;
-
-			phys = page_to_phys(*pages);
-#if defined CONFIG_ARM64
-			phys &= PHYS_48BIT_MASK;
-#endif
-			pfn = PFN_DOWN(phys);
-			*pte = __pfn_to_mfn(pfn) << PAGE_SHIFT;
-		}
-	}
-
-	mmu->deleter = deleter;
-	mc_dev_devel("wrapped mmu %p: len %u off %u flg %x pmd table %lx",
-		     mmu, mmu->length, mmu->offset, mmu->flags,
-		     mmu->pmd_table.page);
-	return mmu;
-
-err:
-	tee_mmu_delete(mmu);
-#endif
 	return ERR_PTR(ret);
 }
 
@@ -623,18 +534,9 @@ void tee_mmu_buffer(struct tee_mmu *mmu, struct mcp_buffer_map *map)
 	map->nr_pages = mmu->nr_pages;
 	map->flags = mmu->flags;
 	map->type = WSM_L1;
-#ifdef CONFIG_DMA_SHARED_BUFFER
-	if (mmu->dma_buf) {
-		/* ION */
-		if (!(((struct ion_buffer *)mmu->dma_buf->priv)->flags
-		   & ION_FLAG_CACHED)) {
-			map->type |= WSM_UNCACHED;
-			mc_dev_devel("ION buffer Non cacheable");
-		} else {
-			mc_dev_devel("ION buffer cacheable");
-		}
-	}
-#endif
+	/* The TEE must map a buffer with the attributes that Linux uses */
+	if (mmu->dma_buf && strstr(mmu->dma_buf->exp_name, "uncached"))
+		map->type |= WSM_UNCACHED;
 	map->mmu = mmu;
 }
 
@@ -645,3 +547,5 @@ int tee_mmu_debug_structs(struct kasnprintf_buf *buf, const struct tee_mmu *mmu)
 			  mmu, mmu->user ? "user" : "kernel", mmu->length,
 			  mmu->offset, (void *)mmu->pmd_table.page);
 }
+
+MODULE_IMPORT_NS("DMA_BUF");
