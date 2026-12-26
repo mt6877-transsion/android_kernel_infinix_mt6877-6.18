@@ -2978,6 +2978,15 @@ static int msdc_drv_probe(struct platform_device *pdev)
 	if (ret)
 		return ret;
 
+	/* The fstab of the vendor finds the SD card by this device name */
+	if (of_device_is_compatible(pdev->dev.of_node, "mediatek,mt6877-mmc") &&
+	    mmc_card_is_removable(mmc) &&
+	    strcmp(dev_name(&pdev->dev), "externdevice")) {
+		ret = device_rename(&pdev->dev, "externdevice");
+		if (ret)
+			return ret;
+	}
+
 	host->base = devm_platform_ioremap_resource(pdev, 0);
 	if (IS_ERR(host->base))
 		return PTR_ERR(host->base);
