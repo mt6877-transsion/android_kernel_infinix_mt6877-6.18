@@ -687,7 +687,12 @@ static int __init pmic_mt_init(void)
 	pr_info("****[%s] Initialization : DONE !!\n", __func__);
 	return 0;
 }
-fs_initcall(pmic_mt_init);
+/*
+ * The device is a child of the PMIC and uses its interrupts. Register after
+ * the PMIC has probed (fs_initcall): a probe in between is deferred, and the
+ * core retries only at the end of the boot.
+ */
+fs_initcall_sync(pmic_mt_init);
 
 static void __exit pmic_mt_exit(void)
 {
