@@ -5055,6 +5055,7 @@
 
 	consys: consys@18000000 {
 		compatible = "mediatek,mt6877-consys";
+		pmic = <&main_pmic>;
 		reg = <0 0x18000000 0 0x470>,   /* 0. conn_infra_rgu */
 			<0 0x18001000 0 0x658>, /* 1. conn_infra_cfg */
 			<0 0x18009000 0 0xa08>, /* 2. conn_infra_clkgen_on_top */
