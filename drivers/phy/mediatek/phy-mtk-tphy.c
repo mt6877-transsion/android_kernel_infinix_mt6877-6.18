@@ -68,6 +68,7 @@
 
 #define U3P_USBPHYACR6		0x018
 #define PA6_RG_U2_PRE_EMP		GENMASK(31, 30)
+#define PA6_RG_U2_PHY_REV4		BIT(28)
 #define PA6_RG_U2_BC11_SW_EN		BIT(23)
 #define PA6_RG_U2_OTG_VBUSCMP_EN	BIT(20)
 #define PA6_RG_U2_DISCTH		GENMASK(7, 4)
@@ -335,6 +336,8 @@ struct mtk_phy_instance {
 	int eye_term;
 	int intr;
 	int discth;
+	int sqth;
+	int rev4;
 	int pre_emphasis;
 	bool bc12_en;
 	bool type_force_mode;
@@ -1147,6 +1150,10 @@ static void phy_parse_property(struct mtk_tphy *tphy,
 				 &instance->intr);
 	device_property_read_u32(dev, "mediatek,discth",
 				 &instance->discth);
+	device_property_read_u32(dev, "mediatek,rx-sqth",
+				 &instance->sqth);
+	device_property_read_u32(dev, "mediatek,rev4",
+				 &instance->rev4);
 	device_property_read_u32(dev, "mediatek,pre-emphasis",
 				 &instance->pre_emphasis);
 	dev_dbg(dev, "bc12:%d, src:%d, vrt:%d, term:%d, intr:%d, disc:%d\n",
@@ -1189,6 +1196,13 @@ static void u2_phy_props_set(struct mtk_tphy *tphy,
 	if (instance->discth)
 		mtk_phy_update_field(com + U3P_USBPHYACR6, PA6_RG_U2_DISCTH,
 				     instance->discth);
+
+	if (instance->sqth)
+		mtk_phy_update_field(com + U3P_USBPHYACR6, PA6_RG_U2_SQTH,
+				     instance->sqth);
+
+	if (instance->rev4)
+		mtk_phy_set_bits(com + U3P_USBPHYACR6, PA6_RG_U2_PHY_REV4);
 
 	if (instance->pre_emphasis)
 		mtk_phy_update_field(com + U3P_USBPHYACR6, PA6_RG_U2_PRE_EMP,

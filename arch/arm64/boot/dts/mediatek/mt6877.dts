@@ -6463,6 +6463,8 @@
 			mediatek,eye-term = <6>; /* 0~7 */
 			mediatek,pre-emphasis = <1>; /* 0~3 */
 			mediatek,discth = <7>; /* 0~15 */
+			mediatek,rx-sqth = <5>;
+			mediatek,rev4 = <1>;
 			status = "okay";
 		};
 
