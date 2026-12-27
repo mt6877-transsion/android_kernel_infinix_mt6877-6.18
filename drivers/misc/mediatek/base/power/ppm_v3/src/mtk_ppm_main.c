@@ -586,7 +586,7 @@ static void ppm_main_log_print(unsigned int policy_mask,
 		filter_log = false;
 		log_cnt = 1;
 		if (filter_cnt) {
-			ppm_info("Shrink %d PPM logs from last %lld ms!\n",
+			ppm_dbg(MAIN, "Shrink %d PPM logs from last %lld ms!\n",
 				filter_cnt, delta1);
 			filter_cnt = 0;
 		}
@@ -600,7 +600,7 @@ static void ppm_main_log_print(unsigned int policy_mask,
 	}
 
 	if (!filter_log)
-		ppm_info("(0x%x)(%d)(%d)%s\n", policy_mask,
+		ppm_dbg(MAIN, "(0x%x)(%d)(%d)%s\n", policy_mask,
 			min_power_budget, root_cluster, msg);
 	else
 		ppm_ver("(0x%x)(%d)(%d)%s\n", policy_mask,

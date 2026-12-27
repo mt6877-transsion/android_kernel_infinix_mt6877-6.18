@@ -2726,7 +2726,7 @@ bool mddpIsSupportMcifWifi(void)
 	int32_t i4Feature = 0;
 
 	if (!gMddpWFunc.get_mddp_feature || !g_fgMddpEnabled) {
-		DBGLOG(INIT, VOC, "mddp enable: %u.\n", g_fgMddpEnabled);
+		DBGLOG(INIT, TRACE, "mddp enable: %u.\n", g_fgMddpEnabled);
 		return false;
 	}
 
