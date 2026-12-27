@@ -1675,6 +1675,70 @@ static DEVICE_ATTR_RW(flashlight_sw_disable);
 /******************************************************************************
  * Platform device and driver
  *****************************************************************************/
+/*
+ * The 3A library of the camera HAL reads /sys/class/torch/torch/torch_level
+ * when a camera is closed. A level other than zero keeps the torch on.
+ */
+static int torch_level;
+static struct class *torch_class;
+
+static ssize_t torch_level_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	return sysfs_emit(buf, "%d\n", READ_ONCE(torch_level));
+}
+
+static ssize_t torch_level_store(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t size)
+{
+	int level;
+	int ret;
+
+	ret = kstrtoint(buf, 10, &level);
+	if (ret)
+		return ret;
+	WRITE_ONCE(torch_level, level);
+
+	return size;
+}
+static DEVICE_ATTR_RW(torch_level);
+
+static struct attribute *torch_attrs[] = {
+	&dev_attr_torch_level.attr,
+	NULL
+};
+ATTRIBUTE_GROUPS(torch);
+
+static void torch_class_init(void)
+{
+	struct device *dev;
+
+	torch_class = class_create("torch");
+	if (IS_ERR(torch_class)) {
+		pr_info("Failed to create torch class (%ld)\n",
+				PTR_ERR(torch_class));
+		torch_class = NULL;
+		return;
+	}
+
+	dev = device_create_with_groups(torch_class, NULL, MKDEV(0, 0), NULL,
+			torch_groups, "torch");
+	if (IS_ERR(dev)) {
+		pr_info("Failed to create torch device (%ld)\n", PTR_ERR(dev));
+		class_destroy(torch_class);
+		torch_class = NULL;
+	}
+}
+
+static void torch_class_exit(void)
+{
+	if (!torch_class)
+		return;
+	device_destroy(torch_class, MKDEV(0, 0));
+	class_destroy(torch_class);
+	torch_class = NULL;
+}
+
 static struct class *flashlight_class;
 static struct device *flashlight_device;
 static dev_t flashlight_devno;
@@ -1790,6 +1854,8 @@ static int flashlight_probe(struct platform_device *dev)
 		goto err_create_sw_disable_device_file;
 	}
 
+	torch_class_init();
+
 	/* init flashlight */
 	fl_init();
 
@@ -1825,6 +1891,7 @@ err_allocate_chrdev:
 static void flashlight_remove(struct platform_device *dev)
 {
 	fl_uninit();
+	torch_class_exit();
 
 	/* remove device file */
 	device_remove_file(flashlight_device, &dev_attr_flashlight_sw_disable);
