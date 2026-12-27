@@ -6478,7 +6478,6 @@
 	extcon_usb: extcon_usb {
 		compatible = "mediatek,extcon-usb";
 		charger = <&mt6360_chg>;
-		vbus-supply = <&otg_vbus>;
 		mediatek,bypss-typec-sink = <1>;
 		port {
 			usb_role: endpoint {
