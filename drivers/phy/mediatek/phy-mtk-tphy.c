@@ -339,6 +339,7 @@ struct mtk_phy_instance {
 	int sqth;
 	int rev4;
 	int pre_emphasis;
+	int host_pre_emphasis;
 	bool bc12_en;
 	bool type_force_mode;
 	bool debugfs_ready;
@@ -936,16 +937,19 @@ static void u2_phy_instance_set_mode(struct mtk_tphy *tphy,
 				     enum phy_mode mode)
 {
 	struct u2phy_banks *u2_banks = &instance->u2_banks;
+	int pre_emphasis = 0;
 	u32 tmp;
 
 	tmp = readl(u2_banks->com + U3P_U2PHYDTM1);
 	switch (mode) {
 	case PHY_MODE_USB_DEVICE:
 		tmp |= P2C_FORCE_IDDIG | P2C_RG_IDDIG;
+		pre_emphasis = instance->pre_emphasis;
 		break;
 	case PHY_MODE_USB_HOST:
 		tmp |= P2C_FORCE_IDDIG;
 		tmp &= ~P2C_RG_IDDIG;
+		pre_emphasis = instance->host_pre_emphasis;
 		break;
 	case PHY_MODE_USB_OTG:
 		tmp &= ~(P2C_FORCE_IDDIG | P2C_RG_IDDIG);
@@ -953,6 +957,10 @@ static void u2_phy_instance_set_mode(struct mtk_tphy *tphy,
 	default:
 		return;
 	}
+	if (pre_emphasis)
+		mtk_phy_update_field(u2_banks->com + U3P_USBPHYACR6,
+				     PA6_RG_U2_PRE_EMP, pre_emphasis);
+
 	writel(tmp, u2_banks->com + U3P_U2PHYDTM1);
 }
 
@@ -1157,6 +1165,9 @@ static void phy_parse_property(struct mtk_tphy *tphy,
 				 &instance->rev4);
 	device_property_read_u32(dev, "mediatek,pre-emphasis",
 				 &instance->pre_emphasis);
+	/* the vendor name of the same field, for the host role */
+	device_property_read_u32(dev, "mediatek,host-eye-rev6",
+				 &instance->host_pre_emphasis);
 	dev_dbg(dev, "bc12:%d, src:%d, vrt:%d, term:%d, intr:%d, disc:%d\n",
 		instance->bc12_en, instance->eye_src,
 		instance->eye_vrt, instance->eye_term,
