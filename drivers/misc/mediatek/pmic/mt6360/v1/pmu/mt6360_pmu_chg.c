@@ -521,7 +521,7 @@ bool is_usb_rdy(struct device *dev)
 	node = of_parse_phandle(dev->of_node, "usb", 0);
 	if (node) {
 		ready = of_property_read_bool(node, "gadget-ready");
-		dev_info(dev, "gadget-ready=%d\n", ready);
+		dev_dbg(dev, "gadget-ready=%d\n", ready);
 	} else
 		dev_info(dev, "usb node missing or invalid\n");
 
@@ -560,7 +560,7 @@ static int __mt6360_enable_usbchgen(struct mt6360_pmu_chg_info *mpci, bool en)
 			if (is_usb_rdy())
 				break;
 #endif
-			dev_info(mpci->dev, "%s: CDP block\n", __func__);
+			dev_dbg(mpci->dev, "%s: CDP block\n", __func__);
 #ifndef CONFIG_TCPC_CLASS
 			/* Check vbus */
 			ret = mt6360_get_chrdet_ext_stat(mpci, &pwr_rdy);
