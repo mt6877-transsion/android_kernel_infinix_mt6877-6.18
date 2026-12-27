@@ -2321,12 +2321,12 @@ static int soc5_0_CheckBusHang(void *adapter, uint8_t ucWfResetEnable)
  *   & Check "AP2CONN_INFRA OFF step is ok"
  */
 		conninfra_read_ret = conninfra_reg_readable();
-		conninfra_hang_ret = conninfra_is_bus_hang();
 		if (!conninfra_read_ret) {
 			DBGLOG(HAL, ERROR,
 				"conninfra_reg_readable fail(%d)\n",
 				conninfra_read_ret);
 
+			conninfra_hang_ret = conninfra_is_bus_hang();
 			if (conninfra_hang_ret > 0) {
 				conninfra_reset = TRUE;
 
