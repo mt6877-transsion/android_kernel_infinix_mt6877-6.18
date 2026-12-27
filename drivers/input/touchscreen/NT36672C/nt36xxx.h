@@ -45,6 +45,7 @@
 
 //---Customerized func.---
 #define BOOT_UPDATE_FIRMWARE_NAME "novatek_ts_fw.bin"
+#define BOOT_UPDATE_TRIES 30
 #define POINT_DATA_CHECKSUM_LEN 65
 
 struct nvt_ts_data {

@@ -839,7 +839,18 @@ return:
 *******************************************************/
 void Boot_Update_Firmware(struct kthread_work *work)
 {
+	static int tries;
+	int32_t ret;
+
 	mutex_lock(&ts->lock);
-	nvt_update_firmware(BOOT_UPDATE_FIRMWARE_NAME);
+	ret = nvt_update_firmware(BOOT_UPDATE_FIRMWARE_NAME);
 	mutex_unlock(&ts->lock);
+
+	/*
+	 * The controller has no flash, touch is dead without the firmware. It
+	 * may only be on the vendor partition, which is mounted later.
+	 */
+	if (ret && ++tries < BOOT_UPDATE_TRIES)
+		kthread_queue_delayed_work(work->worker, &ts->nvt_fwu_dw,
+					   msecs_to_jiffies(2000));
 }
