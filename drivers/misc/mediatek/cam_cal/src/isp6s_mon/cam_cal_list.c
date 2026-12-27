@@ -13,7 +13,7 @@
 #define MAX_EEPROM_SIZE_32K 0x8000
 
 struct stCAM_CAL_LIST_STRUCT g_camCalList[] = {
-
+	{S5KJN1_SENSOR_ID, 0, NULL, MAX_EEPROM_SIZE_16K},
 	/*  ADD before this line */
 	{0, 0, 0}       /*end of list */
 };
