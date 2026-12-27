@@ -83,9 +83,10 @@
 &mmc1 {
 	status = "okay";
 	host-index = <1>;
-	pinctrl-names = "default", "state_uhs";
+	pinctrl-names = "default", "state_uhs", "pull_down";
 	pinctrl-0 = <&mmc1_pins_default>;
 	pinctrl-1 = <&mmc1_pins_uhs>;
+	pinctrl-2 = <&mmc1_pins_pull_down>;
 	bus-width = <4>;
 	max-frequency = <200000000>;
 	cap-sd-highspeed;
@@ -99,6 +100,14 @@
 	vqmmc-supply = <&mt_pmic_vmc_ldo_reg>;
 	no-mmc;
 	no-sdio;
+	/* Leave the second delay cell of the inputs off, like the stock kernel */
+	mediatek,tuning-step = <32>;
+};
+
+/* 2.9 V like the stock kernel, the core takes the highest voltage it finds */
+&mt_pmic_vmch_ldo_reg {
+	regulator-min-microvolt = <2900000>;
+	regulator-max-microvolt = <2990000>;
 };
 
 &pio {
@@ -123,6 +132,25 @@
 		pins_insert {
 			pinmux = <PINMUX_GPIO3__FUNC_GPIO3>;
 			bias-pull-up;
+		};
+	};
+
+	mmc1_pins_pull_down: mmc1@1 {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO169__FUNC_MSDC1_DAT0>,
+				<PINMUX_GPIO167__FUNC_MSDC1_DAT1>,
+				<PINMUX_GPIO168__FUNC_MSDC1_DAT2>,
+				<PINMUX_GPIO166__FUNC_MSDC1_DAT3>,
+				<PINMUX_GPIO164__FUNC_MSDC1_CMD>;
+			input-enable;
+			drive-strength = <3>;
+			bias-pull-down = <MTK_PUPD_SET_R1R0_10>;
+		};
+
+		pins_clk {
+			pinmux = <PINMUX_GPIO165__FUNC_MSDC1_CLK>;
+			drive-strength = <3>;
+			bias-pull-down = <MTK_PUPD_SET_R1R0_10>;
 		};
 	};
 
