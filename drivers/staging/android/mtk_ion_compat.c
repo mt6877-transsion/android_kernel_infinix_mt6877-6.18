@@ -47,12 +47,15 @@
 
 #define MTK_ION_HEAP_MULTIMEDIA		10
 #define MTK_ION_HEAP_CAMERA		12
+#define MTK_ION_HEAP_MULTIMEDIA_SEC	13
 #define MTK_ION_HEAP_SYSTEM_MASK	BIT(ION_HEAP_TYPE_SYSTEM)
 #define MTK_ION_HEAP_MULTIMEDIA_MASK	BIT(MTK_ION_HEAP_MULTIMEDIA)
 #define MTK_ION_HEAP_CAMERA_MASK	BIT(MTK_ION_HEAP_CAMERA)
+#define MTK_ION_HEAP_MULTIMEDIA_SEC_MASK	BIT(MTK_ION_HEAP_MULTIMEDIA_SEC)
 #define MTK_ION_HEAP_SUPPORTED_MASK	(MTK_ION_HEAP_SYSTEM_MASK | \
 					 MTK_ION_HEAP_MULTIMEDIA_MASK | \
-					 MTK_ION_HEAP_CAMERA_MASK)
+					 MTK_ION_HEAP_CAMERA_MASK | \
+					 MTK_ION_HEAP_MULTIMEDIA_SEC_MASK)
 #define MTK_ION_FLAG_MM_HEAP_INIT_ZERO	BIT(16)
 #define MTK_ION_ALLOC_SUPPORTED_FLAGS	(ION_FLAG_CACHED | \
 					 ION_FLAG_CACHED_NEEDS_SYNC | \
@@ -475,6 +478,16 @@ static int mtk_ion_alloc(struct mtk_ion_compat_client *client,
 		return -EOPNOTSUPP;
 	if (data->flags & ~MTK_ION_ALLOC_SUPPORTED_FLAGS)
 		return -EOPNOTSUPP;
+
+	/*
+	 * There is no secure memory behind the secure heap. SurfaceFlinger of
+	 * Android 16 allocates protected buffers when it starts and aborts if
+	 * that fails, although only protected video uses them. Hand out normal
+	 * memory: the TEE decrypts into its own memory only, so protected video
+	 * still does not play, but nothing leaks either.
+	 */
+	if (heap_mask & MTK_ION_HEAP_MULTIMEDIA_SEC_MASK)
+		pr_info_once("mtk_ion_compat: secure heap: normal memory, no protected video\n");
 
 	heap_name = data->flags & ION_FLAG_CACHED ?
 		MTK_ION_CACHED_HEAP_NAME : MTK_ION_UNCACHED_HEAP_NAME;
