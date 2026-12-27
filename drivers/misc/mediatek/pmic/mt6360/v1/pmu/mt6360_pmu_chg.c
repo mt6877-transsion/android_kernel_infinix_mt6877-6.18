@@ -1536,6 +1536,21 @@ static int mt6360_set_otg_current_limit(struct charger_device *chg_dev,
 					  i << MT6360_SHFT_OTG_OC);
 }
 
+static int mt6360_set_otg_voltage_limit(struct charger_device *chg_dev, u32 uV)
+{
+	struct mt6360_pmu_chg_info *mpci = charger_get_data(chg_dev);
+	u32 sel = 0;
+
+	if (uV > MT6360_BOOST_VOREG_BASE)
+		sel = (uV - MT6360_BOOST_VOREG_BASE) / MT6360_BOOST_VOREG_STEP;
+	sel = clamp_t(u32, sel, MT6360_BOOST_VOREG_MINVAL,
+		      MT6360_BOOST_VOREG_MAXVAL);
+
+	return mt6360_pmu_reg_update_bits(mpci->mpi, MT6360_PMU_CHG_CTRL5,
+					  MT6360_MASK_BOOST_VOREG,
+					  sel << MT6360_SHFT_BOOST_VOREG);
+}
+
 static int mt6360_enable_otg(struct charger_device *chg_dev, bool en)
 {
 	struct mt6360_pmu_chg_info *mpci = charger_get_data(chg_dev);
@@ -2022,6 +2037,7 @@ static const struct charger_ops mt6360_chg_ops = {
 	/* OTG */
 	.enable_otg = mt6360_enable_otg,
 	.set_boost_current_limit = mt6360_set_otg_current_limit,
+	.set_boost_voltage = mt6360_set_otg_voltage_limit,
 	.enable_discharge = mt6360_enable_discharge,
 	/* Charger type detection */
 	.enable_chg_type_det = mt6360_enable_chg_type_det,

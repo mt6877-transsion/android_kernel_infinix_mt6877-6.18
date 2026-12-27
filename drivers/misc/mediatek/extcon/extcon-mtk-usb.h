@@ -3,6 +3,8 @@
  * Copyright (C) 2020 MediaTek Inc.
  */
 
+#include <linux/alarmtimer.h>
+
 struct mtk_extcon_info {
 	struct device *dev;
 	struct extcon_dev *edev;
@@ -23,6 +25,9 @@ struct mtk_extcon_info {
 	struct notifier_block tcpc_nb;
 #endif
 	bool bypss_typec_sink;
+	/* keeps the watchdog of the charger quiet while it supplies VBUS */
+	struct alarm boost_alarm;
+	struct work_struct boost_kick_work;
 };
 
 struct usb_role_info {

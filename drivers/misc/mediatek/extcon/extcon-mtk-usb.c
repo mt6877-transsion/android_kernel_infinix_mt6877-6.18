@@ -273,7 +273,29 @@ static int mtk_usb_extcon_psy_init(struct mtk_extcon_info *extcon)
 #include <mt-plat/v1/charger_class.h>
 static struct charger_device *primary_charger;
 
-static int mtk_usb_extcon_set_vbus_v1(bool is_on)
+/* The watchdog of the charger turns the boost off when nobody kicks it */
+#define BOOST_KICK_PERIOD_S	20
+
+static void mtk_usb_extcon_boost_alarm(struct alarm *alarm, ktime_t now)
+{
+	struct mtk_extcon_info *extcon = container_of(alarm,
+					struct mtk_extcon_info, boost_alarm);
+
+	queue_work(system_highpri_wq, &extcon->boost_kick_work);
+}
+
+static void mtk_usb_extcon_boost_kick(struct work_struct *work)
+{
+	struct mtk_extcon_info *extcon = container_of(work,
+				struct mtk_extcon_info, boost_kick_work);
+
+	charger_dev_kick_wdt(primary_charger);
+	if (READ_ONCE(extcon->vbus_on))
+		alarm_start_relative(&extcon->boost_alarm,
+				     ktime_set(BOOST_KICK_PERIOD_S, 0));
+}
+
+static int mtk_usb_extcon_set_vbus_v1(struct mtk_extcon_info *extcon, bool is_on)
 {
 	if (!primary_charger) {
 		primary_charger = get_charger_by_name("primary_chg");
@@ -284,10 +306,16 @@ static int mtk_usb_extcon_set_vbus_v1(bool is_on)
 	}
 
 	pr_info("%s: is_on=%d\n", __func__, is_on);
+	WRITE_ONCE(extcon->vbus_on, is_on);
 	if (is_on) {
+		/* also starts the alarm */
+		queue_work(system_highpri_wq, &extcon->boost_kick_work);
 		charger_dev_enable_otg(primary_charger, true);
+		charger_dev_set_boost_voltage(primary_charger, 5300000);
 		charger_dev_set_boost_current_limit(primary_charger, 1500000);
 	} else {
+		cancel_work_sync(&extcon->boost_kick_work);
+		alarm_cancel(&extcon->boost_alarm);
 		charger_dev_enable_otg(primary_charger, false);
 	}
 
@@ -300,7 +328,7 @@ static int mtk_usb_extcon_set_vbus(struct mtk_extcon_info *extcon,
 {
 	int ret;
 #if defined ADAPT_CHARGER_V1
-	ret = mtk_usb_extcon_set_vbus_v1(is_on);
+	ret = mtk_usb_extcon_set_vbus_v1(extcon, is_on);
 #else
 	struct regulator *vbus = extcon->vbus;
 	struct device *dev = extcon->dev;
@@ -604,8 +632,7 @@ static int mtk_usb_extcon_probe(struct platform_device *pdev)
 	if (IS_ERR(extcon->vbus)) {
 		if (PTR_ERR(extcon->vbus) == -EPROBE_DEFER)
 			return -EPROBE_DEFER;
-		dev_info(dev, "vbus regulator not available (%ld), running in device-only mode\n",
-			 PTR_ERR(extcon->vbus));
+		dev_dbg(dev, "no vbus regulator (%ld)\n", PTR_ERR(extcon->vbus));
 		extcon->vbus = NULL;
 	}
 
@@ -624,6 +651,12 @@ static int mtk_usb_extcon_probe(struct platform_device *pdev)
 	extcon->extcon_wq = create_singlethread_workqueue("extcon_usb");
 	if (!extcon->extcon_wq)
 		return -ENOMEM;
+
+#if defined ADAPT_CHARGER_V1
+	INIT_WORK(&extcon->boost_kick_work, mtk_usb_extcon_boost_kick);
+	alarm_init(&extcon->boost_alarm, ALARM_BOOTTIME,
+		   mtk_usb_extcon_boost_alarm);
+#endif
 
 	extcon->c_role = DUAL_PROP_DR_DEVICE;
 
