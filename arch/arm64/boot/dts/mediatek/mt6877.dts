@@ -7261,3 +7261,5 @@
 &mt_pmic_vsram_others_ldo_reg {
 	regulator-always-on;
 };
+
+#include "bat_setting/h777_battery.dtsi"
