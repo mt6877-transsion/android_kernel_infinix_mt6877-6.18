@@ -2,9 +2,16 @@
 /*
  * Copyright (c) 2019 MediaTek Inc.
  */
+#include <linux/freezer.h>
+#include <linux/wait.h>
 #include "perf_ioctl.h"
 
 #define TAG "PERF_IOCTL"
+
+#if !defined(CONFIG_MTK_FPSGO_V3)
+/* Nobody wakes this up, there are no events without FPSGO */
+static DECLARE_WAIT_QUEUE_HEAD(fpsgo_no_event);
+#endif
 
 int (*fpsgo_notify_qudeq_fp)(int qudeq,
 		unsigned int startend,
@@ -864,15 +871,7 @@ static long device_ioctl(struct file *filp,
 		 [[fallthrough]];
 	case FPSGO_SWAP_BUFFER:
 		 [[fallthrough]];
-	case FPSGO_GET_FPS:
-		 [[fallthrough]];
-	case FPSGO_GET_CMD:
-		 [[fallthrough]];
-	case FPSGO_GBE_GET_CMD:
-		[[fallthrough]];
 	case FPSGO_GET_FSTB_ACTIVE:
-		[[fallthrough]];
-	case FPSGO_WAIT_FSTB_ACTIVE:
 		[[fallthrough]];
 	case FPSGO_BUFFER_QUOTA:
 		[[fallthrough]];
@@ -881,6 +880,16 @@ static long device_ioctl(struct file *filp,
 	case FPSGO_SBE_BUFFER_COUNT:
 		[[fallthrough]];
 	case FPSGO_ACQUIRE:
+		break;
+	case FPSGO_GET_FPS:
+	case FPSGO_GET_CMD:
+	case FPSGO_GBE_GET_CMD:
+	case FPSGO_WAIT_FSTB_ACTIVE:
+		/*
+		 * These wait for the next event of FPSGO. The power HAL calls
+		 * them in a loop, so do not return without one.
+		 */
+		ret = wait_event_freezable(fpsgo_no_event, false);
 		break;
 	case FPSGO_GET_CAM_APK_PID:
 		break;
