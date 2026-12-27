@@ -1329,6 +1329,15 @@ config CGROUP_BPF
 	  BPF_CGROUP_INET_INGRESS will be executed on the ingress path of
 	  inet sockets.
 
+config CGROUP_SCHEDTUNE
+	bool "Legacy schedtune controller"
+	help
+	  Provides the schedtune hierarchy of the Android kernels before v5.4
+	  for vendor images that sort their tasks into it. The values are kept,
+	  but they have no effect on the scheduler.
+
+	  If in doubt, say N.
+
 config CGROUP_MISC
 	bool "Misc resource controller"
 	default n
