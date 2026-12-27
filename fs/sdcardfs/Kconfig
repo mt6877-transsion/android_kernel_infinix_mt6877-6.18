@@ -1,13 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0-only
 config SDCARD_FS
 	tristate "sdcard file system"
 	depends on CONFIGFS_FS
-	default n
+	select FS_STACK
 	help
-	  Sdcardfs is based on Wrapfs file system.
+	  Sdcardfs shows a directory of another file system as the shared
+	  storage of Android. Names are not case sensitive, and the owner and
+	  the mode of a file depend on its position.
 
-config SDCARD_FS_FADV_NOACTIVE
-	bool "sdcardfs fadvise noactive support"
-	depends on FADV_NOACTIVE
-	default y
-	help
-	  Sdcardfs supports fadvise noactive mode.
+	  Devices that were launched with sdcardfs need it, their data
+	  partition does not have the case folding of f2fs or ext4.

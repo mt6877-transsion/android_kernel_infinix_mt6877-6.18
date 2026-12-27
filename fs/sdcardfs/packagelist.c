@@ -257,8 +257,7 @@ static void fixup_all_perms_name(const struct qstr *key)
 		.name = QSTR_INIT(key->name, key->len),
 	};
 	list_for_each_entry(sbinfo, &sdcardfs_super_list, list) {
-		if (sbinfo_has_sdcard_magic(sbinfo))
-			fixup_perms_recursive(sbinfo->sb->s_root, &limit);
+		fixup_perms_recursive(sbinfo->sb->s_root, &limit);
 	}
 }
 
@@ -271,8 +270,7 @@ static void fixup_all_perms_name_userid(const struct qstr *key, userid_t userid)
 		.userid = userid,
 	};
 	list_for_each_entry(sbinfo, &sdcardfs_super_list, list) {
-		if (sbinfo_has_sdcard_magic(sbinfo))
-			fixup_perms_recursive(sbinfo->sb->s_root, &limit);
+		fixup_perms_recursive(sbinfo->sb->s_root, &limit);
 	}
 }
 
@@ -284,8 +282,7 @@ static void fixup_all_perms_userid(userid_t userid)
 		.userid = userid,
 	};
 	list_for_each_entry(sbinfo, &sdcardfs_super_list, list) {
-		if (sbinfo_has_sdcard_magic(sbinfo))
-			fixup_perms_recursive(sbinfo->sb->s_root, &limit);
+		fixup_perms_recursive(sbinfo->sb->s_root, &limit);
 	}
 }
 
@@ -458,7 +455,7 @@ static void packagelist_destroy(void)
 	hlist_for_each_entry_safe(hash_cur, h_t, &free_list, dlist)
 		free_hashtable_entry(hash_cur);
 	mutex_unlock(&sdcardfs_super_list_lock);
-	pr_info("sdcardfs: destroyed packagelist pkgld\n");
+	pr_info("destroyed packagelist pkgld\n");
 }
 
 #define SDCARDFS_CONFIGFS_ATTR(_pfx, _name)			\
@@ -575,7 +572,7 @@ static void package_details_release(struct config_item *item)
 {
 	struct package_details *package_details = to_package_details(item);
 
-	pr_info("sdcardfs: removing %s\n", package_details->name.name);
+	pr_info("removing %s\n", package_details->name.name);
 	remove_packagelist_entry(&package_details->name);
 	kfree(package_details->name.name);
 	kfree(package_details);
@@ -627,7 +624,7 @@ static void extension_details_release(struct config_item *item)
 {
 	struct extension_details *extension_details = to_extension_details(item);
 
-	pr_info("sdcardfs: No longer mapping %s files to gid %d\n",
+	pr_info("No longer mapping %s files to gid %d\n",
 			extension_details->name.name, extension_details->num);
 	remove_ext_gid_entry(&extension_details->name, extension_details->num);
 	kfree(extension_details->name.name);
@@ -706,7 +703,7 @@ static void extensions_drop_group(struct config_group *group, struct config_item
 {
 	struct extensions_value *value = to_extensions_value(item);
 
-	pr_info("sdcardfs: No longer mapping any files to gid %d\n", value->num);
+	pr_info("No longer mapping any files to gid %d\n", value->num);
 	kfree(value);
 }
 
@@ -720,7 +717,7 @@ static struct config_item_type extensions_type = {
 	.ct_owner	= THIS_MODULE,
 };
 
-struct config_group extension_group = {
+static struct config_group extension_group = {
 	.cg_item = {
 		.ci_namebuf = "extensions",
 		.ci_type = &extensions_type,
@@ -821,7 +818,7 @@ static struct config_item_type packages_type = {
 	.ct_owner	= THIS_MODULE,
 };
 
-struct config_group *sd_default_groups[] = {
+static struct config_group *sd_default_groups[] = {
 	&extension_group,
 	NULL,
 };
@@ -862,16 +859,20 @@ static void configfs_sdcardfs_exit(void)
 
 int packagelist_init(void)
 {
+	int err;
+
 	hashtable_entry_cachep =
 		kmem_cache_create("packagelist_hashtable_entry",
 					sizeof(struct hashtable_entry), 0, 0, NULL);
 	if (!hashtable_entry_cachep) {
-		pr_err("sdcardfs: failed creating pkgl_hashtable entry slab cache\n");
+		pr_err("failed creating pkgl_hashtable entry slab cache\n");
 		return -ENOMEM;
 	}
 
-	configfs_sdcardfs_init();
-	return 0;
+	err = configfs_sdcardfs_init();
+	if (err)
+		kmem_cache_destroy(hashtable_entry_cachep);
+	return err;
 }
 
 void packagelist_exit(void)

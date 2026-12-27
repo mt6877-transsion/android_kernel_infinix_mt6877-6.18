@@ -19,449 +19,269 @@
  */
 
 #include "sdcardfs.h"
-#ifdef CONFIG_SDCARD_FS_FADV_NOACTIVE
-#include <linux/backing-dev.h>
-#endif
+#include <linux/backing-file.h>
+#include <linux/fadvise.h>
+#include <linux/falloc.h>
+#include <linux/splice.h>
 
-static ssize_t sdcardfs_read(struct file *file, char __user *buf,
-			   size_t count, loff_t *ppos)
+static void sdcardfs_file_accessed(struct file *file)
 {
-	int err;
-	struct file *lower_file;
-	struct dentry *dentry = file->f_path.dentry;
-#ifdef CONFIG_SDCARD_FS_FADV_NOACTIVE
-	struct backing_dev_info *bdi;
-#endif
+	struct inode *inode = file_inode(file);
 
-	lower_file = sdcardfs_lower_file(file);
-
-#ifdef CONFIG_SDCARD_FS_FADV_NOACTIVE
-	if (file->f_mode & FMODE_NOACTIVE) {
-		if (!(lower_file->f_mode & FMODE_NOACTIVE)) {
-			bdi = lower_file->f_mapping->backing_dev_info;
-			lower_file->f_ra.ra_pages = bdi->ra_pages * 2;
-			spin_lock(&lower_file->f_lock);
-			lower_file->f_mode |= FMODE_NOACTIVE;
-			spin_unlock(&lower_file->f_lock);
-		}
-	}
-#endif
-
-	err = vfs_read(lower_file, buf, count, ppos);
-	/* update our inode atime upon a successful lower read */
-	if (err >= 0)
-		fsstack_copy_attr_atime(d_inode(dentry),
-					file_inode(lower_file));
-
-	return err;
+	inode_set_atime_to_ts(inode,
+			      inode_get_atime(sdcardfs_lower_inode(inode)));
 }
 
-static ssize_t sdcardfs_write(struct file *file, const char __user *buf,
-			    size_t count, loff_t *ppos)
+static void sdcardfs_file_modified(struct file *file)
 {
-	int err;
-	struct file *lower_file;
-	struct dentry *dentry = file->f_path.dentry;
-	struct inode *inode = d_inode(dentry);
+	struct inode *inode = file_inode(file);
 
-	/* check disk space */
-	if (!check_min_free_space(dentry, count, 0)) {
-		pr_err("No minimum free space.\n");
+	sdcardfs_copy_attrs(inode);
+	fsstack_copy_inode_size(inode, sdcardfs_lower_inode(inode));
+}
+
+static void sdcardfs_end_write(struct kiocb *iocb, ssize_t ret)
+{
+	sdcardfs_file_modified(iocb->ki_filp);
+}
+
+static ssize_t sdcardfs_read_iter(struct kiocb *iocb, struct iov_iter *iter)
+{
+	struct file *lower_file = sdcardfs_lower_file(iocb->ki_filp);
+	struct backing_file_ctx ctx = {
+		.cred = lower_file->f_cred,
+		.accessed = sdcardfs_file_accessed,
+	};
+
+	return backing_file_read_iter(lower_file, iter, iocb, iocb->ki_flags,
+				      &ctx);
+}
+
+static ssize_t sdcardfs_write_iter(struct kiocb *iocb, struct iov_iter *iter)
+{
+	struct inode *inode = file_inode(iocb->ki_filp);
+	struct file *lower_file = sdcardfs_lower_file(iocb->ki_filp);
+	struct backing_file_ctx ctx = {
+		.cred = lower_file->f_cred,
+		.end_write = sdcardfs_end_write,
+	};
+	ssize_t ret;
+
+	if (!check_min_free_space(inode->i_sb, iov_iter_count(iter)))
 		return -ENOSPC;
-	}
 
-	lower_file = sdcardfs_lower_file(file);
-	err = vfs_write(lower_file, buf, count, ppos);
-	/* update our inode times+sizes upon a successful lower write */
-	if (err >= 0) {
-		if (sizeof(loff_t) > sizeof(long))
-			inode_lock(inode);
-		fsstack_copy_inode_size(inode, file_inode(lower_file));
-		fsstack_copy_attr_times(inode, file_inode(lower_file));
-		if (sizeof(loff_t) > sizeof(long))
-			inode_unlock(inode);
-	}
-
-	return err;
+	inode_lock(inode);
+	ret = backing_file_write_iter(lower_file, iter, iocb, iocb->ki_flags,
+				      &ctx);
+	inode_unlock(inode);
+	return ret;
 }
 
-static int sdcardfs_readdir(struct file *file, struct dir_context *ctx)
+static ssize_t sdcardfs_splice_read(struct file *in, loff_t *ppos,
+				    struct pipe_inode_info *pipe, size_t len,
+				    unsigned int flags)
 {
-	int err;
-	struct file *lower_file = NULL;
-	struct dentry *dentry = file->f_path.dentry;
+	struct file *lower_file = sdcardfs_lower_file(in);
+	struct backing_file_ctx ctx = {
+		.cred = lower_file->f_cred,
+		.accessed = sdcardfs_file_accessed,
+	};
+	struct kiocb iocb;
+	ssize_t ret;
 
-	lower_file = sdcardfs_lower_file(file);
+	init_sync_kiocb(&iocb, in);
+	iocb.ki_pos = *ppos;
+	ret = backing_file_splice_read(lower_file, &iocb, pipe, len, flags,
+				       &ctx);
+	*ppos = iocb.ki_pos;
+	return ret;
+}
 
+static int sdcardfs_mmap(struct file *file, struct vm_area_struct *vma)
+{
+	struct file *lower_file = sdcardfs_lower_file(file);
+	struct backing_file_ctx ctx = {
+		.cred = lower_file->f_cred,
+		.accessed = sdcardfs_file_accessed,
+	};
+
+	return backing_file_mmap(lower_file, vma, &ctx);
+}
+
+static loff_t sdcardfs_llseek(struct file *file, loff_t offset, int whence)
+{
+	struct inode *inode = file_inode(file);
+	struct file *lower_file = sdcardfs_lower_file(file);
+	loff_t ret;
+
+	inode_lock(inode);
 	lower_file->f_pos = file->f_pos;
-	err = iterate_dir(lower_file, ctx);
+	ret = vfs_llseek(lower_file, offset, whence);
 	file->f_pos = lower_file->f_pos;
-	if (err >= 0)		/* copy the atime */
-		fsstack_copy_attr_atime(d_inode(dentry),
-					file_inode(lower_file));
-	return err;
+	inode_unlock(inode);
+	return ret;
 }
 
-static long sdcardfs_unlocked_ioctl(struct file *file, unsigned int cmd,
-				  unsigned long arg)
+static int sdcardfs_fsync(struct file *file, loff_t start, loff_t end,
+			  int datasync)
 {
-	long err = -ENOTTY;
-	struct file *lower_file;
-	const struct cred *saved_cred = NULL;
-	struct dentry *dentry = file->f_path.dentry;
-	struct sdcardfs_sb_info *sbi = SDCARDFS_SB(dentry->d_sb);
+	return vfs_fsync_range(sdcardfs_lower_file(file), start, end, datasync);
+}
 
-	lower_file = sdcardfs_lower_file(file);
+static long sdcardfs_fallocate(struct file *file, int mode, loff_t offset,
+			       loff_t len)
+{
+	struct inode *inode = file_inode(file);
+	struct file *lower_file = sdcardfs_lower_file(file);
+	const struct cred *old_cred;
+	int ret;
 
-	/* XXX: use vfs_ioctl if/when VFS exports it */
-	if (!lower_file || !lower_file->f_op)
-		goto out;
-
-	/* save current_cred and override it */
-	saved_cred = override_fsids(sbi, SDCARDFS_I(file_inode(file))->data);
-	if (!saved_cred) {
-		err = -ENOMEM;
-		goto out;
+	inode_lock(inode);
+	ret = file_remove_privs(file);
+	if (!ret) {
+		old_cred = override_creds(lower_file->f_cred);
+		ret = vfs_fallocate(lower_file, mode, offset, len);
+		revert_creds(old_cred);
+		sdcardfs_file_modified(file);
 	}
+	inode_unlock(inode);
+	return ret;
+}
 
-	if (lower_file->f_op->unlocked_ioctl)
-		err = lower_file->f_op->unlocked_ioctl(lower_file, cmd, arg);
+static int sdcardfs_fadvise(struct file *file, loff_t offset, loff_t len,
+			    int advice)
+{
+	return vfs_fadvise(sdcardfs_lower_file(file), offset, len, advice);
+}
 
-	/* some ioctls can change inode attributes (EXT2_IOC_SETFLAGS) */
-	if (!err)
-		sdcardfs_copy_and_fix_attrs(file_inode(file),
-				      file_inode(lower_file));
-	revert_fsids(saved_cred);
-out:
-	return err;
+static int sdcardfs_flush(struct file *file, fl_owner_t id)
+{
+	struct file *lower_file = sdcardfs_lower_file(file);
+
+	if (lower_file->f_op->flush)
+		return lower_file->f_op->flush(lower_file, id);
+	return 0;
+}
+
+static long sdcardfs_ioctl(struct file *file, unsigned int cmd,
+			   unsigned long arg)
+{
+	struct file *lower_file = sdcardfs_lower_file(file);
+	const struct cred *old_cred;
+	long ret;
+
+	if (!lower_file->f_op->unlocked_ioctl)
+		return -ENOTTY;
+
+	old_cred = override_creds(lower_file->f_cred);
+	ret = lower_file->f_op->unlocked_ioctl(lower_file, cmd, arg);
+	revert_creds(old_cred);
+	return ret;
 }
 
 #ifdef CONFIG_COMPAT
 static long sdcardfs_compat_ioctl(struct file *file, unsigned int cmd,
-				unsigned long arg)
+				  unsigned long arg)
 {
-	long err = -ENOTTY;
-	struct file *lower_file;
-	const struct cred *saved_cred = NULL;
-	struct dentry *dentry = file->f_path.dentry;
-	struct sdcardfs_sb_info *sbi = SDCARDFS_SB(dentry->d_sb);
+	struct file *lower_file = sdcardfs_lower_file(file);
+	const struct cred *old_cred;
+	long ret;
 
-	lower_file = sdcardfs_lower_file(file);
+	if (!lower_file->f_op->compat_ioctl)
+		return -ENOIOCTLCMD;
 
-	/* XXX: use vfs_ioctl if/when VFS exports it */
-	if (!lower_file || !lower_file->f_op)
-		goto out;
-
-	/* save current_cred and override it */
-	saved_cred = override_fsids(sbi, SDCARDFS_I(file_inode(file))->data);
-	if (!saved_cred) {
-		err = -ENOMEM;
-		goto out;
-	}
-
-	if (lower_file->f_op->compat_ioctl)
-		err = lower_file->f_op->compat_ioctl(lower_file, cmd, arg);
-
-	revert_fsids(saved_cred);
-out:
-	return err;
+	old_cred = override_creds(lower_file->f_cred);
+	ret = lower_file->f_op->compat_ioctl(lower_file, cmd, arg);
+	revert_creds(old_cred);
+	return ret;
 }
 #endif
 
-static int sdcardfs_mmap(struct file *file, struct vm_area_struct *vma)
+static int sdcardfs_iterate(struct file *file, struct dir_context *ctx)
 {
-	int err = 0;
-	bool willwrite;
-	struct file *lower_file;
-	const struct vm_operations_struct *saved_vm_ops = NULL;
+	struct file *lower_file = sdcardfs_lower_file(file);
+	int err;
 
-	/* this might be deferred to mmap's writepage */
-	willwrite = ((vma->vm_flags | VM_SHARED | VM_WRITE) == vma->vm_flags);
-
-	/*
-	 * File systems which do not implement ->writepage may use
-	 * generic_file_readonly_mmap as their ->mmap op.  If you call
-	 * generic_file_readonly_mmap with VM_WRITE, you'd get an -EINVAL.
-	 * But we cannot call the lower ->mmap op, so we can't tell that
-	 * writeable mappings won't work.  Therefore, our only choice is to
-	 * check if the lower file system supports the ->writepage, and if
-	 * not, return EINVAL (the same error that
-	 * generic_file_readonly_mmap returns in that case).
-	 */
-	lower_file = sdcardfs_lower_file(file);
-	if (willwrite && !lower_file->f_mapping->a_ops->writepage) {
-		err = -EINVAL;
-		pr_err("sdcardfs: lower file system does not support writeable mmap\n");
-		goto out;
-	}
-
-	/*
-	 * find and save lower vm_ops.
-	 *
-	 * XXX: the VFS should have a cleaner way of finding the lower vm_ops
-	 */
-	if (!SDCARDFS_F(file)->lower_vm_ops) {
-		err = lower_file->f_op->mmap(lower_file, vma);
-		if (err) {
-			pr_err("sdcardfs: lower mmap failed %d\n", err);
-			goto out;
-		}
-		saved_vm_ops = vma->vm_ops; /* save: came from lower ->mmap */
-	}
-
-	/*
-	 * Next 3 lines are all I need from generic_file_mmap.  I definitely
-	 * don't want its test for ->readpage which returns -ENOEXEC.
-	 */
-	file_accessed(file);
-	vma->vm_ops = &sdcardfs_vm_ops;
-
-	file->f_mapping->a_ops = &sdcardfs_aops; /* set our aops */
-	if (!SDCARDFS_F(file)->lower_vm_ops) /* save for our ->fault */
-		SDCARDFS_F(file)->lower_vm_ops = saved_vm_ops;
-	vma->vm_private_data = file;
-	get_file(lower_file);
-	vma->vm_file = lower_file;
-
-out:
+	lower_file->f_pos = ctx->pos;
+	err = iterate_dir(lower_file, ctx);
+	sdcardfs_file_accessed(file);
 	return err;
 }
 
 static int sdcardfs_open(struct inode *inode, struct file *file)
 {
-	int err = 0;
-	struct file *lower_file = NULL;
-	struct path lower_path;
 	struct dentry *dentry = file->f_path.dentry;
-	struct dentry *parent = dget_parent(dentry);
-	struct sdcardfs_sb_info *sbi = SDCARDFS_SB(dentry->d_sb);
-	const struct cred *saved_cred = NULL;
+	const struct cred *old_cred;
+	struct file *lower_file;
+	struct path lower_path;
 
 	/* don't open unhashed/deleted files */
-	if (d_unhashed(dentry)) {
-		err = -ENOENT;
-		goto out_err;
-	}
+	if (d_unhashed(dentry))
+		return -ENOENT;
 
-	if (!check_caller_access_to_name(d_inode(parent), &dentry->d_name)) {
-		err = -EACCES;
-		goto out_err;
-	}
+	old_cred = override_fsids(inode);
+	if (!old_cred)
+		return -ENOMEM;
 
-	/* save current_cred and override it */
-	saved_cred = override_fsids(sbi, SDCARDFS_I(inode)->data);
-	if (!saved_cred) {
-		err = -ENOMEM;
-		goto out_err;
-	}
-
-	file->private_data =
-		kzalloc(sizeof(struct sdcardfs_file_info), GFP_KERNEL);
-	if (!SDCARDFS_F(file)) {
-		err = -ENOMEM;
-		goto out_revert_cred;
-	}
-
-	/* open lower object and link sdcardfs's file struct to lower's */
-	sdcardfs_get_lower_path(file->f_path.dentry, &lower_path);
-	lower_file = dentry_open(&lower_path, file->f_flags, current_cred());
-	path_put(&lower_path);
-	if (IS_ERR(lower_file)) {
-		err = PTR_ERR(lower_file);
-		lower_file = sdcardfs_lower_file(file);
-		if (lower_file) {
-			sdcardfs_set_lower_file(file, NULL);
-			fput(lower_file); /* fput calls dput for lower_dentry */
-		}
-	} else {
-		sdcardfs_set_lower_file(file, lower_file);
-	}
-
-	if (err)
-		kfree(SDCARDFS_F(file));
+	lower_path.mnt = SDCARDFS_SB(inode->i_sb)->lower_mnt;
+	lower_path.dentry = sdcardfs_get_lower(dentry);
+	if (S_ISDIR(inode->i_mode))
+		lower_file = dentry_open(&lower_path, file->f_flags,
+					 current_cred());
 	else
-		sdcardfs_copy_and_fix_attrs(inode, sdcardfs_lower_inode(inode));
+		lower_file = backing_file_open(&file->f_path, file->f_flags,
+					       &lower_path, current_cred());
+	dput(lower_path.dentry);
+	revert_fsids(old_cred);
 
-out_revert_cred:
-	revert_fsids(saved_cred);
-out_err:
-	dput(parent);
-	return err;
-}
+	if (IS_ERR(lower_file))
+		return PTR_ERR(lower_file);
 
-static int sdcardfs_flush(struct file *file, fl_owner_t id)
-{
-	int err = 0;
-	struct file *lower_file = NULL;
-
-	lower_file = sdcardfs_lower_file(file);
-	if (lower_file && lower_file->f_op && lower_file->f_op->flush) {
-		filemap_write_and_wait(file->f_mapping);
-		err = lower_file->f_op->flush(lower_file, id);
-	}
-
-	return err;
-}
-
-/* release all lower object references & free the file info structure */
-static int sdcardfs_file_release(struct inode *inode, struct file *file)
-{
-	struct file *lower_file;
-
-	lower_file = sdcardfs_lower_file(file);
-	if (lower_file) {
-		sdcardfs_set_lower_file(file, NULL);
-		fput(lower_file);
-	}
-
-	kfree(SDCARDFS_F(file));
+	file->private_data = lower_file;
 	return 0;
 }
 
-static int sdcardfs_fsync(struct file *file, loff_t start, loff_t end,
-			int datasync)
+static int sdcardfs_release(struct inode *inode, struct file *file)
 {
-	int err;
-	struct file *lower_file;
-	struct path lower_path;
-	struct dentry *dentry = file->f_path.dentry;
-
-	err = __generic_file_fsync(file, start, end, datasync);
-	if (err)
-		goto out;
-
-	lower_file = sdcardfs_lower_file(file);
-	sdcardfs_get_lower_path(dentry, &lower_path);
-	err = vfs_fsync_range(lower_file, start, end, datasync);
-	sdcardfs_put_lower_path(dentry, &lower_path);
-out:
-	return err;
-}
-
-static int sdcardfs_fasync(int fd, struct file *file, int flag)
-{
-	int err = 0;
-	struct file *lower_file = NULL;
-
-	lower_file = sdcardfs_lower_file(file);
-	if (lower_file->f_op && lower_file->f_op->fasync)
-		err = lower_file->f_op->fasync(fd, lower_file, flag);
-
-	return err;
-}
-
-/*
- * Sdcardfs cannot use generic_file_llseek as ->llseek, because it would
- * only set the offset of the upper file.  So we have to implement our
- * own method to set both the upper and lower file offsets
- * consistently.
- */
-static loff_t sdcardfs_file_llseek(struct file *file, loff_t offset, int whence)
-{
-	int err;
-	struct file *lower_file;
-
-	err = generic_file_llseek(file, offset, whence);
-	if (err < 0)
-		goto out;
-
-	lower_file = sdcardfs_lower_file(file);
-	err = generic_file_llseek(lower_file, offset, whence);
-
-out:
-	return err;
-}
-
-/*
- * Sdcardfs read_iter, redirect modified iocb to lower read_iter
- */
-ssize_t sdcardfs_read_iter(struct kiocb *iocb, struct iov_iter *iter)
-{
-	int err;
-	struct file *file = iocb->ki_filp, *lower_file;
-
-	lower_file = sdcardfs_lower_file(file);
-	if (!lower_file->f_op->read_iter) {
-		err = -EINVAL;
-		goto out;
-	}
-
-	get_file(lower_file); /* prevent lower_file from being released */
-	iocb->ki_filp = lower_file;
-	err = lower_file->f_op->read_iter(iocb, iter);
-	iocb->ki_filp = file;
-	fput(lower_file);
-	/* update upper inode atime as needed */
-	if (err >= 0 || err == -EIOCBQUEUED)
-		fsstack_copy_attr_atime(file->f_path.dentry->d_inode,
-					file_inode(lower_file));
-out:
-	return err;
-}
-
-/*
- * Sdcardfs write_iter, redirect modified iocb to lower write_iter
- */
-ssize_t sdcardfs_write_iter(struct kiocb *iocb, struct iov_iter *iter)
-{
-	int err;
-	struct file *file = iocb->ki_filp, *lower_file;
-	struct inode *inode = file->f_path.dentry->d_inode;
-
-	lower_file = sdcardfs_lower_file(file);
-	if (!lower_file->f_op->write_iter) {
-		err = -EINVAL;
-		goto out;
-	}
-
-	get_file(lower_file); /* prevent lower_file from being released */
-	iocb->ki_filp = lower_file;
-	err = lower_file->f_op->write_iter(iocb, iter);
-	iocb->ki_filp = file;
-	fput(lower_file);
-	/* update upper inode times/sizes as needed */
-	if (err >= 0 || err == -EIOCBQUEUED) {
-		if (sizeof(loff_t) > sizeof(long))
-			inode_lock(inode);
-		fsstack_copy_inode_size(inode, file_inode(lower_file));
-		fsstack_copy_attr_times(inode, file_inode(lower_file));
-		if (sizeof(loff_t) > sizeof(long))
-			inode_unlock(inode);
-	}
-out:
-	return err;
+	fput(sdcardfs_lower_file(file));
+	return 0;
 }
 
 const struct file_operations sdcardfs_main_fops = {
-	.llseek		= generic_file_llseek,
-	.read		= sdcardfs_read,
-	.write		= sdcardfs_write,
-	.unlocked_ioctl	= sdcardfs_unlocked_ioctl,
-#ifdef CONFIG_COMPAT
-	.compat_ioctl	= sdcardfs_compat_ioctl,
-#endif
-	.mmap		= sdcardfs_mmap,
+	.owner		= THIS_MODULE,
 	.open		= sdcardfs_open,
-	.flush		= sdcardfs_flush,
-	.release	= sdcardfs_file_release,
-	.fsync		= sdcardfs_fsync,
-	.fasync		= sdcardfs_fasync,
+	.release	= sdcardfs_release,
+	.llseek		= sdcardfs_llseek,
 	.read_iter	= sdcardfs_read_iter,
 	.write_iter	= sdcardfs_write_iter,
-};
-
-/* trimmed directory options */
-const struct file_operations sdcardfs_dir_fops = {
-	.llseek		= sdcardfs_file_llseek,
-	.read		= generic_read_dir,
-	.iterate	= sdcardfs_readdir,
-	.unlocked_ioctl	= sdcardfs_unlocked_ioctl,
+	.splice_read	= sdcardfs_splice_read,
+	.splice_write	= iter_file_splice_write,
+	.mmap		= sdcardfs_mmap,
+	.flush		= sdcardfs_flush,
+	.fsync		= sdcardfs_fsync,
+	.fallocate	= sdcardfs_fallocate,
+	.fadvise	= sdcardfs_fadvise,
+	.unlocked_ioctl	= sdcardfs_ioctl,
 #ifdef CONFIG_COMPAT
 	.compat_ioctl	= sdcardfs_compat_ioctl,
 #endif
+};
+
+const struct file_operations sdcardfs_dir_fops = {
+	.owner		= THIS_MODULE,
 	.open		= sdcardfs_open,
-	.release	= sdcardfs_file_release,
-	.flush		= sdcardfs_flush,
+	.release	= sdcardfs_release,
+	.llseek		= sdcardfs_llseek,
+	.read		= generic_read_dir,
+	.iterate_shared	= sdcardfs_iterate,
 	.fsync		= sdcardfs_fsync,
-	.fasync		= sdcardfs_fasync,
+	.unlocked_ioctl	= sdcardfs_ioctl,
+#ifdef CONFIG_COMPAT
+	.compat_ioctl	= sdcardfs_compat_ioctl,
+#endif
+};
+
+/* All data lives in the page cache of the lower file */
+const struct address_space_operations sdcardfs_aops = {
+	.direct_IO	= noop_direct_IO,
 };

@@ -19,144 +19,95 @@
  */
 
 #include "sdcardfs.h"
-#include "linux/ctype.h"
+#include <linux/ctype.h>
+
+/* The lower file system may have to check its dentry as well (fscrypt) */
+static int sdcardfs_revalidate_lower(struct dentry *lower, unsigned int flags)
+{
+	struct name_snapshot n;
+	struct dentry *parent;
+	int ret;
+
+	if (!(lower->d_flags & DCACHE_OP_REVALIDATE))
+		return 1;
+
+	parent = dget_parent(lower);
+	take_dentry_name_snapshot(&n, lower);
+	ret = lower->d_op->d_revalidate(d_inode(parent), &n.name, lower, flags);
+	release_dentry_name_snapshot(&n);
+	dput(parent);
+	return ret;
+}
 
 /*
  * returns: -ERRNO if error (returned to user)
  *          0: tell VFS to invalidate dentry
  *          1: dentry is valid
  */
-static int sdcardfs_d_revalidate(struct dentry *dentry, unsigned int flags)
+static int sdcardfs_d_revalidate(struct inode *dir, const struct qstr *name,
+				 struct dentry *dentry, unsigned int flags)
 {
-	int err = 1;
-	struct path parent_lower_path, lower_path;
-	struct dentry *parent_dentry = NULL;
-	struct dentry *parent_lower_dentry = NULL;
-	struct dentry *lower_cur_parent_dentry = NULL;
-	struct dentry *lower_dentry = NULL;
-	struct inode *inode;
 	struct sdcardfs_inode_data *data;
+	struct dentry *lower, *lower_parent;
+	struct name_snapshot n;
+	int ret = 0;
 
 	if (flags & LOOKUP_RCU)
 		return -ECHILD;
 
-	spin_lock(&dentry->d_lock);
-	if (IS_ROOT(dentry)) {
-		spin_unlock(&dentry->d_lock);
-		return 1;
-	}
-	spin_unlock(&dentry->d_lock);
-
-	/* check uninitialized obb_dentry and
-	 * whether the base obbpath has been changed or not
+	/*
+	 * Files are also created and removed below this mount. Look up names
+	 * that did not exist again.
 	 */
-	if (is_obbpath_invalid(dentry)) {
+	if (d_really_is_negative(dentry))
 		return 0;
-	}
 
-	parent_dentry = dget_parent(dentry);
-	sdcardfs_get_lower_path(parent_dentry, &parent_lower_path);
-	sdcardfs_get_real_lower(dentry, &lower_path);
-	parent_lower_dentry = parent_lower_path.dentry;
-	lower_dentry = lower_path.dentry;
-	lower_cur_parent_dentry = dget_parent(lower_dentry);
+	lower = sdcardfs_get_lower(dentry);
+	lower_parent = dget_parent(lower);
 
-	if ((lower_dentry->d_flags & DCACHE_OP_REVALIDATE)) {
-		err = lower_dentry->d_op->d_revalidate(lower_dentry, flags);
-		if (err == 0) {
-			goto out;
-		}
-	}
-
-	spin_lock(&lower_dentry->d_lock);
-	if (d_unhashed(lower_dentry)) {
-		spin_unlock(&lower_dentry->d_lock);
-		err = 0;
+	if (d_unhashed(lower) ||
+	    d_inode(lower_parent) != sdcardfs_lower_inode(dir))
 		goto out;
-	}
-	spin_unlock(&lower_dentry->d_lock);
 
-	if (parent_lower_dentry != lower_cur_parent_dentry) {
-		err = 0;
+	ret = sdcardfs_revalidate_lower(lower, flags);
+	if (ret <= 0)
 		goto out;
-	}
 
-	if (dentry < lower_dentry) {
-		spin_lock(&dentry->d_lock);
-		spin_lock_nested(&lower_dentry->d_lock, DENTRY_D_LOCK_NESTED);
-	} else {
-		spin_lock(&lower_dentry->d_lock);
-		spin_lock_nested(&dentry->d_lock, DENTRY_D_LOCK_NESTED);
-	}
-
-	if (!qstr_case_eq(&dentry->d_name, &lower_dentry->d_name)) {
-		err = 0;
-	}
-
-	if (dentry < lower_dentry) {
-		spin_unlock(&lower_dentry->d_lock);
-		spin_unlock(&dentry->d_lock);
-	} else {
-		spin_unlock(&dentry->d_lock);
-		spin_unlock(&lower_dentry->d_lock);
-	}
-	if (!err)
+	take_dentry_name_snapshot(&n, lower);
+	ret = qstr_case_eq(name, &n.name);
+	release_dentry_name_snapshot(&n);
+	if (!ret)
 		goto out;
 
 	/* If our top's inode is gone, we may be out of date */
-	inode = igrab(d_inode(dentry));
-	if (inode) {
-		data = top_data_get(SDCARDFS_I(inode));
-		if (!data || data->abandoned) {
-			err = 0;
-		}
-		if (data)
-			data_put(data);
-		iput(inode);
-	}
-
+	data = top_data_get(SDCARDFS_I(d_inode(dentry)));
+	if (!data || data->abandoned)
+		ret = 0;
+	data_put(data);
 out:
-	dput(parent_dentry);
-	dput(lower_cur_parent_dentry);
-	sdcardfs_put_lower_path(parent_dentry, &parent_lower_path);
-	sdcardfs_put_real_lower(dentry, &lower_path);
-	return err;
+	dput(lower_parent);
+	dput(lower);
+	return ret;
 }
 
 /* 1 = delete, 0 = cache */
 static int sdcardfs_d_delete(const struct dentry *d)
 {
-	return SDCARDFS_SB(d->d_sb)->options.nocache ? 1 : 0;
+	return SDCARDFS_SB(d->d_sb)->options.nocache;
 }
 
 static void sdcardfs_d_release(struct dentry *dentry)
 {
-	if (!dentry || !dentry->d_fsdata)
-		return;
-	/* release and reset the lower paths */
-	if (has_graft_path(dentry))
-		sdcardfs_put_reset_orig_path(dentry);
-	sdcardfs_put_reset_lower_path(dentry);
-	free_dentry_private_data(dentry);
+	if (dentry->d_fsdata)
+		free_dentry_private_data(dentry);
 }
 
-static int sdcardfs_hash_ci(const struct dentry *dentry,
-				struct qstr *qstr)
+static int sdcardfs_hash_ci(const struct dentry *dentry, struct qstr *qstr)
 {
-	/*
-	 * This function is copy of vfat_hashi.
-	 * FIXME Should we support national language?
-	 *       Refer to vfat_hashi()
-	 * struct nls_table *t = MSDOS_SB(dentry->d_sb)->nls_io;
-	 */
-	const unsigned char *name;
-	unsigned int len;
-	unsigned long hash;
+	const unsigned char *name = qstr->name;
+	unsigned int len = qstr->len;
+	unsigned long hash = init_name_hash(dentry);
 
-	name = qstr->name;
-	len = qstr->len;
-
-	hash = init_name_hash(dentry);
 	while (len--)
 		hash = partial_name_hash(tolower(*name++), hash);
 	qstr->hash = end_name_hash(hash);
@@ -164,33 +115,25 @@ static int sdcardfs_hash_ci(const struct dentry *dentry,
 	return 0;
 }
 
-/*
- * Case insensitive compare of two vfat names.
- */
-static int sdcardfs_cmp_ci(const struct dentry *dentry,
-		unsigned int len, const char *str, const struct qstr *name)
+static int sdcardfs_cmp_ci(const struct dentry *dentry, unsigned int len,
+			   const char *str, const struct qstr *name)
 {
-	/* FIXME Should we support national language? */
-
-	if (name->len == len) {
-		if (str_n_case_eq(name->name, str, len))
-			return 0;
-	}
-	return 1;
+	return name->len != len || !str_n_case_eq(name->name, str, len);
 }
 
-static void sdcardfs_canonical_path(const struct path *path,
-				struct path *actual_path)
+static int sdcardfs_canonical_path(const struct path *path,
+				   struct path *actual_path)
 {
-	sdcardfs_get_real_lower(path->dentry, actual_path);
+	actual_path->mnt = mntget(SDCARDFS_SB(path->dentry->d_sb)->lower_mnt);
+	actual_path->dentry = sdcardfs_get_lower(path->dentry);
+	return 0;
 }
 
 const struct dentry_operations sdcardfs_ci_dops = {
 	.d_revalidate	= sdcardfs_d_revalidate,
 	.d_delete	= sdcardfs_d_delete,
 	.d_release	= sdcardfs_d_release,
-	.d_hash	= sdcardfs_hash_ci,
+	.d_hash		= sdcardfs_hash_ci,
 	.d_compare	= sdcardfs_cmp_ci,
 	.d_canonical_path = sdcardfs_canonical_path,
 };
-

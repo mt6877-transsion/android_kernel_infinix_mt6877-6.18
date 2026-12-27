@@ -20,307 +20,293 @@
 
 #include "sdcardfs.h"
 
-/* copy derived state from parent inode */
-static void inherit_derived_state(struct inode *parent, struct inode *child)
-{
-	struct sdcardfs_inode_info *pi = SDCARDFS_I(parent);
-	struct sdcardfs_inode_info *ci = SDCARDFS_I(child);
-
-	ci->data->perm = PERM_INHERIT;
-	ci->data->userid = pi->data->userid;
-	ci->data->d_uid = pi->data->d_uid;
-	ci->data->under_android = pi->data->under_android;
-	ci->data->under_cache = pi->data->under_cache;
-	ci->data->under_obb = pi->data->under_obb;
-}
-
-/* helper function for derived state */
 void setup_derived_state(struct inode *inode, perm_t perm, userid_t userid,
-					uid_t uid)
+			 uid_t uid)
 {
-	struct sdcardfs_inode_info *info = SDCARDFS_I(inode);
+	struct sdcardfs_inode_data *data = SDCARDFS_I(inode)->data;
 
-	info->data->perm = perm;
-	info->data->userid = userid;
-	info->data->d_uid = uid;
-	info->data->under_android = false;
-	info->data->under_cache = false;
-	info->data->under_obb = false;
+	data->perm = perm;
+	data->userid = userid;
+	data->d_uid = uid;
+	data->under_android = false;
+	data->under_cache = false;
+	data->under_obb = false;
 }
 
-/* While renaming, there is a point where we want the path from dentry,
- * but the name from newdentry
+/*
+ * By default, each inode inherits from its parent. Derive the state of the
+ * inode from the one of the directory it is in and from its name.
  */
-void get_derived_permission_new(struct dentry *parent, struct dentry *dentry,
-				const struct qstr *name)
+void get_derived_permission(struct inode *dir, struct inode *inode,
+			    const struct qstr *name)
 {
-	struct sdcardfs_inode_info *info = SDCARDFS_I(d_inode(dentry));
-	struct sdcardfs_inode_info *parent_info = SDCARDFS_I(d_inode(parent));
-	struct sdcardfs_inode_data *parent_data = parent_info->data;
-	appid_t appid;
+	static const struct qstr q_Android = QSTR_LITERAL("Android");
+	static const struct qstr q_data = QSTR_LITERAL("data");
+	static const struct qstr q_sandbox = QSTR_LITERAL("sandbox");
+	static const struct qstr q_obb = QSTR_LITERAL("obb");
+	static const struct qstr q_media = QSTR_LITERAL("media");
+	static const struct qstr q_cache = QSTR_LITERAL("cache");
+	struct sdcardfs_inode_info *info = SDCARDFS_I(inode);
+	struct sdcardfs_inode_info *parent_info = SDCARDFS_I(dir);
+	struct sdcardfs_inode_data *parent = parent_info->data;
+	struct sdcardfs_inode_data *data = info->data;
+	struct sdcardfs_inode_data new = {
+		.perm = PERM_INHERIT,
+		.userid = parent->userid,
+		.d_uid = parent->d_uid,
+		.under_android = parent->under_android,
+		.under_cache = parent->under_cache,
+		.under_obb = parent->under_obb,
+	};
+	bool own_top = false;
 	unsigned long user_num;
-	int err;
-	struct qstr q_Android = QSTR_LITERAL("Android");
-	struct qstr q_data = QSTR_LITERAL("data");
-	struct qstr q_sandbox = QSTR_LITERAL("sandbox");
-	struct qstr q_obb = QSTR_LITERAL("obb");
-	struct qstr q_media = QSTR_LITERAL("media");
-	struct qstr q_cache = QSTR_LITERAL("cache");
-
-	/* By default, each inode inherits from its parent.
-	 * the properties are maintained on its private fields
-	 * because the inode attributes will be modified with that of
-	 * its lower inode.
-	 * These values are used by our custom permission call instead
-	 * of using the inode permissions.
-	 */
-
-	inherit_derived_state(d_inode(parent), d_inode(dentry));
+	appid_t appid;
 
 	/* Files don't get special labels */
-	if (!S_ISDIR(d_inode(dentry)->i_mode)) {
-		set_top(info, parent_info);
-		return;
-	}
-	/* Derive custom permissions based on parent and current node */
-	switch (parent_data->perm) {
+	if (!S_ISDIR(inode->i_mode))
+		goto out;
+
+	switch (parent->perm) {
 	case PERM_INHERIT:
 	case PERM_ANDROID_PACKAGE_CACHE:
-		set_top(info, parent_info);
 		break;
 	case PERM_PRE_ROOT:
 		/* Legacy internal layout places users at top level */
-		info->data->perm = PERM_ROOT;
-		err = kstrtoul(name->name, 10, &user_num);
-		if (err)
-			info->data->userid = 0;
+		new.perm = PERM_ROOT;
+		if (kstrtoul(name->name, 10, &user_num))
+			new.userid = 0;
 		else
-			info->data->userid = user_num;
+			new.userid = user_num;
+		own_top = true;
 		break;
 	case PERM_ROOT:
-		/* Assume masked off by default. */
 		if (qstr_case_eq(name, &q_Android)) {
 			/* App-specific directories inside; let anyone traverse */
-			info->data->perm = PERM_ANDROID;
-			info->data->under_android = true;
-		} else {
-			set_top(info, parent_info);
+			new.perm = PERM_ANDROID;
+			new.under_android = true;
+			own_top = true;
 		}
 		break;
 	case PERM_ANDROID:
-		if (qstr_case_eq(name, &q_data)) {
-			/* App-specific directories inside; let anyone traverse */
-			info->data->perm = PERM_ANDROID_DATA;
-		} else if (qstr_case_eq(name, &q_sandbox)) {
-			/* App-specific directories inside; let anyone traverse */
-			info->data->perm = PERM_ANDROID_DATA;
+		if (qstr_case_eq(name, &q_data) ||
+		    qstr_case_eq(name, &q_sandbox)) {
+			new.perm = PERM_ANDROID_DATA;
+			own_top = true;
 		} else if (qstr_case_eq(name, &q_obb)) {
-			/* App-specific directories inside; let anyone traverse */
-			info->data->perm = PERM_ANDROID_OBB;
-			info->data->under_obb = true;
-			/* Single OBB directory is always shared */
+			new.perm = PERM_ANDROID_OBB;
+			new.under_obb = true;
+			own_top = true;
 		} else if (qstr_case_eq(name, &q_media)) {
-			/* App-specific directories inside; let anyone traverse */
-			info->data->perm = PERM_ANDROID_MEDIA;
-		} else {
-			set_top(info, parent_info);
+			new.perm = PERM_ANDROID_MEDIA;
+			own_top = true;
 		}
 		break;
 	case PERM_ANDROID_OBB:
 	case PERM_ANDROID_DATA:
 	case PERM_ANDROID_MEDIA:
-		info->data->perm = PERM_ANDROID_PACKAGE;
+		new.perm = PERM_ANDROID_PACKAGE;
 		appid = get_appid(name->name);
-		if (appid != 0 && !is_excluded(name->name, parent_data->userid))
-			info->data->d_uid =
-				multiuser_get_uid(parent_data->userid, appid);
+		if (appid && !is_excluded(name->name, parent->userid))
+			new.d_uid = multiuser_get_uid(parent->userid, appid);
+		own_top = true;
 		break;
 	case PERM_ANDROID_PACKAGE:
 		if (qstr_case_eq(name, &q_cache)) {
-			info->data->perm = PERM_ANDROID_PACKAGE_CACHE;
-			info->data->under_cache = true;
+			new.perm = PERM_ANDROID_PACKAGE_CACHE;
+			new.under_cache = true;
 		}
-		set_top(info, parent_info);
 		break;
 	}
+out:
+	/* Others may be reading, do not show them anything in between */
+	WRITE_ONCE(data->userid, new.userid);
+	WRITE_ONCE(data->d_uid, new.d_uid);
+	WRITE_ONCE(data->under_android, new.under_android);
+	WRITE_ONCE(data->under_cache, new.under_cache);
+	WRITE_ONCE(data->under_obb, new.under_obb);
+	WRITE_ONCE(data->perm, new.perm);
+	set_top(info, own_top ? data_get(data) : top_data_get(parent_info));
 }
 
-void get_derived_permission(struct dentry *parent, struct dentry *dentry)
+/*
+ * Let generic_permission() decide with an owner, a group and a mode that are
+ * derived from the position.
+ *
+ * Packages own their directories. As without sdcardfs, components with access
+ * to the directories of all packages are in ext_data_rw or ext_obb_rw.
+ */
+void update_derived_attrs(struct inode *inode)
 {
-	get_derived_permission_new(parent, dentry, &dentry->d_name);
+	struct sdcardfs_mount_options *opts = &SDCARDFS_SB(inode->i_sb)->options;
+	struct sdcardfs_inode_info *info = SDCARDFS_I(inode);
+	struct sdcardfs_inode_data *top = top_data_get(info);
+	umode_t mode = 0775 & ~opts->mask;
+	umode_t owner_mode;
+	gid_t gid;
+
+	if (top->under_obb)
+		gid = AID_EXT_OBB_RW;
+	else if (top->under_android)
+		gid = AID_EXT_DATA_RW;
+	else if (opts->gid == AID_SDCARD_RW && !opts->default_normal)
+		/*
+		 * Certain trusted system components only run as owner but
+		 * operate across all users.
+		 */
+		gid = AID_SDCARD_RW;
+	else
+		gid = multiuser_get_uid(top->userid, opts->gid);
+
+	if (top->perm == PERM_PRE_ROOT)
+		/* Secondary users have to traverse the top */
+		mode = 0711;
+	else if (top->under_android)
+		/* Leave +x for others, packages have to reach their files */
+		mode &= ~0006;
+
+	/* Do not grant what the lower file system does not allow */
+	owner_mode = READ_ONCE(info->lower_inode->i_mode) & 0700;
+	mode &= owner_mode | (owner_mode >> 3) | (owner_mode >> 6);
+
+	inode->i_uid = make_kuid(&init_user_ns, top->d_uid);
+	inode->i_gid = make_kgid(&init_user_ns, gid);
+	WRITE_ONCE(inode->i_mode, (inode->i_mode & S_IFMT) | mode);
+
+	data_put(top);
 }
 
-static appid_t get_type(const char *name)
+static gid_t get_type(const char *name)
 {
 	const char *ext = strrchr(name, '.');
-	appid_t id;
 
-	if (ext && ext[0]) {
-		ext = &ext[1];
-		id = get_ext_gid(ext);
-		return id?:AID_MEDIA_RW;
-	}
-	return AID_MEDIA_RW;
+	return (ext && get_ext_gid(ext + 1)) ?: AID_MEDIA_RW;
 }
 
-void fixup_lower_ownership(struct dentry *dentry, const char *name)
+/*
+ * The group of a lower file tells the quota code what kind of file it is, and
+ * its owner has to be the one that sdcardfs uses for its accesses. Directories
+ * and files that were created without sdcardfs belong to the package instead.
+ *
+ * If mode is set, set it as well, the umask of the caller does not matter.
+ * have_write tells that the caller has write access to the lower mount.
+ */
+void fixup_lower_attrs(struct super_block *sb, struct inode *inode,
+		       struct dentry *lower, const char *name, umode_t mode,
+		       bool have_write)
 {
-	struct path path;
-	struct inode *inode;
-	struct inode *delegated_inode = NULL;
-	int error;
-	struct sdcardfs_inode_info *info;
-	struct sdcardfs_inode_data *info_d;
-	struct sdcardfs_inode_data *info_top;
-	perm_t perm;
-	struct sdcardfs_sb_info *sbi = SDCARDFS_SB(dentry->d_sb);
+	struct sdcardfs_sb_info *sbi = SDCARDFS_SB(sb);
+	struct sdcardfs_inode_info *info = SDCARDFS_I(inode);
+	struct sdcardfs_inode_data *data = info->data;
+	struct inode *lower_inode = d_inode(lower);
 	uid_t uid = sbi->options.fs_low_uid;
 	gid_t gid = sbi->options.fs_low_gid;
-	struct iattr newattrs;
+	struct sdcardfs_inode_data *top;
+	struct iattr attrs = {};
+	perm_t perm;
+	int err;
+
+	if (mode && (lower_inode->i_mode & 0777) != (mode & 0777)) {
+		attrs.ia_mode = (lower_inode->i_mode & ~0777) | (mode & 0777);
+		attrs.ia_valid |= ATTR_MODE;
+	}
 
 	if (!sbi->options.gid_derivation)
+		goto apply;
+
+	top = top_data_get(info);
+	perm = top->perm;
+	data_put(top);
+	if (data->under_cache)
+		perm = PERM_ANDROID_PACKAGE_CACHE;
+
+	if (data->under_obb) {
+		uid = AID_MEDIA_OBB;
+		gid = AID_MEDIA_OBB;
+	} else if (perm != PERM_PRE_ROOT) {
+		uid = multiuser_get_uid(data->userid, uid);
+		if (perm == PERM_ANDROID_PACKAGE && uid_is_app(data->d_uid))
+			gid = multiuser_get_ext_gid(data->d_uid);
+		else if (perm == PERM_ANDROID_PACKAGE_CACHE &&
+			 uid_is_app(data->d_uid))
+			gid = multiuser_get_ext_cache_gid(data->d_uid);
+		else if (perm == PERM_ANDROID_PACKAGE ||
+			 perm == PERM_ANDROID_PACKAGE_CACHE ||
+			 S_ISDIR(inode->i_mode))
+			gid = multiuser_get_uid(data->userid, AID_MEDIA_RW);
+		else
+			gid = multiuser_get_uid(data->userid, get_type(name));
+	}
+
+	if (i_uid_read(lower_inode) != uid || i_gid_read(lower_inode) != gid) {
+		attrs.ia_uid = make_kuid(&init_user_ns, uid);
+		attrs.ia_gid = make_kgid(&init_user_ns, gid);
+		attrs.ia_valid |= ATTR_UID | ATTR_GID;
+	}
+apply:
+	if (!attrs.ia_valid)
 		return;
 
-	info = SDCARDFS_I(d_inode(dentry));
-	info_d = info->data;
-	perm = info_d->perm;
-	if (info_d->under_obb) {
-		perm = PERM_ANDROID_OBB;
-	} else if (info_d->under_cache) {
-		perm = PERM_ANDROID_PACKAGE_CACHE;
-	} else if (perm == PERM_INHERIT) {
-		info_top = top_data_get(info);
-		perm = info_top->perm;
-		data_put(info_top);
+	attrs.ia_valid |= ATTR_FORCE;
+	err = have_write ? 0 : mnt_want_write(sbi->lower_mnt);
+	if (!err) {
+		inode_lock(lower_inode);
+		err = notify_change(mnt_idmap(sbi->lower_mnt), lower, &attrs,
+				    NULL);
+		inode_unlock(lower_inode);
+		if (!have_write)
+			mnt_drop_write(sbi->lower_mnt);
 	}
-
-	switch (perm) {
-	case PERM_ROOT:
-	case PERM_ANDROID:
-	case PERM_ANDROID_DATA:
-	case PERM_ANDROID_MEDIA:
-	case PERM_ANDROID_PACKAGE:
-	case PERM_ANDROID_PACKAGE_CACHE:
-		uid = multiuser_get_uid(info_d->userid, uid);
-		break;
-	case PERM_ANDROID_OBB:
-		uid = AID_MEDIA_OBB;
-		break;
-	case PERM_PRE_ROOT:
-	default:
-		break;
-	}
-	switch (perm) {
-	case PERM_ROOT:
-	case PERM_ANDROID:
-	case PERM_ANDROID_DATA:
-	case PERM_ANDROID_MEDIA:
-		if (S_ISDIR(d_inode(dentry)->i_mode))
-			gid = multiuser_get_uid(info_d->userid, AID_MEDIA_RW);
-		else
-			gid = multiuser_get_uid(info_d->userid, get_type(name));
-		break;
-	case PERM_ANDROID_OBB:
-		gid = AID_MEDIA_OBB;
-		break;
-	case PERM_ANDROID_PACKAGE:
-		if (uid_is_app(info_d->d_uid))
-			gid = multiuser_get_ext_gid(info_d->d_uid);
-		else
-			gid = multiuser_get_uid(info_d->userid, AID_MEDIA_RW);
-		break;
-	case PERM_ANDROID_PACKAGE_CACHE:
-		if (uid_is_app(info_d->d_uid))
-			gid = multiuser_get_ext_cache_gid(info_d->d_uid);
-		else
-			gid = multiuser_get_uid(info_d->userid, AID_MEDIA_RW);
-		break;
-	case PERM_PRE_ROOT:
-	default:
-		break;
-	}
-
-	sdcardfs_get_lower_path(dentry, &path);
-	inode = d_inode(path.dentry);
-	if (d_inode(path.dentry)->i_gid.val != gid || d_inode(path.dentry)->i_uid.val != uid) {
-retry_deleg:
-		newattrs.ia_valid = ATTR_GID | ATTR_UID | ATTR_FORCE;
-		newattrs.ia_uid = make_kuid(current_user_ns(), uid);
-		newattrs.ia_gid = make_kgid(current_user_ns(), gid);
-		if (!S_ISDIR(inode->i_mode))
-			newattrs.ia_valid |=
-				ATTR_KILL_SUID | ATTR_KILL_SGID | ATTR_KILL_PRIV;
-		inode_lock(inode);
-		error = security_path_chown(&path, newattrs.ia_uid, newattrs.ia_gid);
-		if (!error)
-			error = notify_change2(path.mnt, path.dentry, &newattrs, &delegated_inode);
-		inode_unlock(inode);
-		if (delegated_inode) {
-			error = break_deleg_wait(&delegated_inode);
-			if (!error)
-				goto retry_deleg;
-		}
-		if (error)
-			pr_debug("sdcardfs: Failed to touch up lower fs gid/uid for %s\n", name);
-	}
-	sdcardfs_put_lower_path(dentry, &path);
+	if (err)
+		pr_debug("failed to change the owner of %pd: %d\n", lower, err);
 }
 
-static int descendant_may_need_fixup(struct sdcardfs_inode_data *data,
-		struct limit_search *limit)
+static bool descendant_may_need_fixup(struct sdcardfs_inode_data *data,
+				      struct limit_search *limit)
 {
 	if (data->perm == PERM_ROOT)
-		return (limit->flags & BY_USERID) ?
-				data->userid == limit->userid : 1;
-	if (data->perm == PERM_PRE_ROOT || data->perm == PERM_ANDROID)
-		return 1;
-	return 0;
+		return !(limit->flags & BY_USERID) ||
+		       data->userid == limit->userid;
+	return data->perm == PERM_PRE_ROOT || data->perm == PERM_ANDROID;
 }
 
-static int needs_fixup(perm_t perm)
+static bool needs_fixup(perm_t perm)
 {
-	if (perm == PERM_ANDROID_DATA || perm == PERM_ANDROID_OBB
-			|| perm == PERM_ANDROID_MEDIA)
-		return 1;
-	return 0;
+	return perm == PERM_ANDROID_DATA || perm == PERM_ANDROID_OBB ||
+	       perm == PERM_ANDROID_MEDIA;
 }
 
-static void __fixup_perms_recursive(struct dentry *dentry, struct limit_search *limit, int depth)
+/*
+ * All paths end at /Android/data, /Android/obb and /Android/media, which is
+ * at a depth of at most 3.
+ */
+static void __fixup_perms_recursive(struct dentry *dentry,
+				    struct limit_search *limit, int depth)
 {
+	struct sdcardfs_inode_data *data;
 	struct dentry *child;
-	struct sdcardfs_inode_info *info;
+	struct inode *inode;
 
-	/*
-	 * All paths will terminate their recursion on hitting PERM_ANDROID_OBB,
-	 * PERM_ANDROID_MEDIA, or PERM_ANDROID_DATA. This happens at a depth of
-	 * at most 3.
-	 */
-	WARN(depth > 3, "%s: Max expected depth exceeded!\n", __func__);
 	spin_lock_nested(&dentry->d_lock, depth);
-	if (!d_inode(dentry)) {
-		spin_unlock(&dentry->d_lock);
-		return;
-	}
-	info = SDCARDFS_I(d_inode(dentry));
+	inode = d_inode(dentry);
+	if (!inode)
+		goto out;
 
-	if (needs_fixup(info->data->perm)) {
-		list_for_each_entry(child, &dentry->d_subdirs, d_child) {
+	data = SDCARDFS_I(inode)->data;
+	if (needs_fixup(data->perm)) {
+		hlist_for_each_entry(child, &dentry->d_children, d_sib) {
 			spin_lock_nested(&child->d_lock, depth + 1);
-			if (!(limit->flags & BY_NAME) || qstr_case_eq(&child->d_name, &limit->name)) {
-				if (d_inode(child)) {
-					get_derived_permission(dentry, child);
-					fixup_tmp_permissions(d_inode(child));
-					spin_unlock(&child->d_lock);
-					break;
-				}
-			}
+			if (d_inode(child) &&
+			    (!(limit->flags & BY_NAME) ||
+			     qstr_case_eq(&child->d_name, &limit->name)))
+				get_derived_permission(inode, d_inode(child),
+						       &child->d_name);
 			spin_unlock(&child->d_lock);
 		}
-	} else if (descendant_may_need_fixup(info->data, limit)) {
-		list_for_each_entry(child, &dentry->d_subdirs, d_child) {
+	} else if (descendant_may_need_fixup(data, limit)) {
+		hlist_for_each_entry(child, &dentry->d_children, d_sib)
 			__fixup_perms_recursive(child, limit, depth + 1);
-		}
 	}
+out:
 	spin_unlock(&dentry->d_lock);
 }
 
@@ -328,150 +314,3 @@ void fixup_perms_recursive(struct dentry *dentry, struct limit_search *limit)
 {
 	__fixup_perms_recursive(dentry, limit, 0);
 }
-
-/* main function for updating derived permission */
-inline void update_derived_permission_lock(struct dentry *dentry)
-{
-	struct dentry *parent;
-
-	if (!dentry || !d_inode(dentry)) {
-		pr_err("sdcardfs: %s: invalid dentry\n", __func__);
-		return;
-	}
-	/* FIXME:
-	 * 1. need to check whether the dentry is updated or not
-	 * 2. remove the root dentry update
-	 */
-	if (!IS_ROOT(dentry)) {
-		parent = dget_parent(dentry);
-		if (parent) {
-			get_derived_permission(parent, dentry);
-			dput(parent);
-		}
-	}
-	fixup_tmp_permissions(d_inode(dentry));
-}
-
-int need_graft_path(struct dentry *dentry)
-{
-	int ret = 0;
-	struct dentry *parent = dget_parent(dentry);
-	struct sdcardfs_inode_info *parent_info = SDCARDFS_I(d_inode(parent));
-	struct sdcardfs_sb_info *sbi = SDCARDFS_SB(dentry->d_sb);
-	struct qstr obb = QSTR_LITERAL("obb");
-
-	if (!sbi->options.unshared_obb &&
-			parent_info->data->perm == PERM_ANDROID &&
-			qstr_case_eq(&dentry->d_name, &obb)) {
-
-		/* /Android/obb is the base obbpath of DERIVED_UNIFIED */
-		if (!(sbi->options.multiuser == false
-				&& parent_info->data->userid == 0)) {
-			ret = 1;
-		}
-	}
-	dput(parent);
-	return ret;
-}
-
-int is_obbpath_invalid(struct dentry *dent)
-{
-	int ret = 0;
-	struct sdcardfs_dentry_info *di = SDCARDFS_D(dent);
-	struct sdcardfs_sb_info *sbi = SDCARDFS_SB(dent->d_sb);
-	char *path_buf, *obbpath_s;
-	int need_put = 0;
-	struct path lower_path;
-
-	/* check the base obbpath has been changed.
-	 * this routine can check an uninitialized obb dentry as well.
-	 * regarding the uninitialized obb, refer to the sdcardfs_mkdir()
-	 */
-	spin_lock(&di->lock);
-	if (di->orig_path.dentry) {
-		if (!di->lower_path.dentry) {
-			ret = 1;
-		} else {
-			path_get(&di->lower_path);
-
-			path_buf = kmalloc(PATH_MAX, GFP_ATOMIC);
-			if (!path_buf) {
-				ret = 1;
-				pr_err("sdcardfs: fail to allocate path_buf in %s.\n", __func__);
-			} else {
-				obbpath_s = d_path(&di->lower_path, path_buf, PATH_MAX);
-				if (d_unhashed(di->lower_path.dentry) ||
-					!str_case_eq(sbi->obbpath_s, obbpath_s)) {
-					ret = 1;
-				}
-				kfree(path_buf);
-			}
-
-			pathcpy(&lower_path, &di->lower_path);
-			need_put = 1;
-		}
-	}
-	spin_unlock(&di->lock);
-	if (need_put)
-		path_put(&lower_path);
-	return ret;
-}
-
-int is_base_obbpath(struct dentry *dentry)
-{
-	int ret = 0;
-	struct dentry *parent = dget_parent(dentry);
-	struct sdcardfs_inode_info *parent_info = SDCARDFS_I(d_inode(parent));
-	struct sdcardfs_sb_info *sbi = SDCARDFS_SB(dentry->d_sb);
-	struct qstr q_obb = QSTR_LITERAL("obb");
-
-	spin_lock(&SDCARDFS_D(dentry)->lock);
-	if (sbi->options.multiuser) {
-		if (parent_info->data->perm == PERM_PRE_ROOT &&
-				qstr_case_eq(&dentry->d_name, &q_obb)) {
-			ret = 1;
-		}
-	} else  if (parent_info->data->perm == PERM_ANDROID &&
-			qstr_case_eq(&dentry->d_name, &q_obb)) {
-		ret = 1;
-	}
-	spin_unlock(&SDCARDFS_D(dentry)->lock);
-	return ret;
-}
-
-/* The lower_path will be stored to the dentry's orig_path
- * and the base obbpath will be copyed to the lower_path variable.
- * if an error returned, there's no change in the lower_path
- * returns: -ERRNO if error (0: no error)
- */
-int setup_obb_dentry(struct dentry *dentry, struct path *lower_path)
-{
-	int err = 0;
-	struct sdcardfs_sb_info *sbi = SDCARDFS_SB(dentry->d_sb);
-	struct path obbpath;
-
-	/* A local obb dentry must have its own orig_path to support rmdir
-	 * and mkdir of itself. Usually, we expect that the sbi->obbpath
-	 * is avaiable on this stage.
-	 */
-	sdcardfs_set_orig_path(dentry, lower_path);
-
-	err = kern_path(sbi->obbpath_s,
-			LOOKUP_FOLLOW | LOOKUP_DIRECTORY, &obbpath);
-
-	if (!err) {
-		/* the obbpath base has been found */
-		pathcpy(lower_path, &obbpath);
-	} else {
-		/* if the sbi->obbpath is not available, we can optionally
-		 * setup the lower_path with its orig_path.
-		 * but, the current implementation just returns an error
-		 * because the sdcard daemon also regards this case as
-		 * a lookup fail.
-		 */
-		pr_info("sdcardfs: the sbi->obbpath is not available\n");
-	}
-	return err;
-}
-
-
