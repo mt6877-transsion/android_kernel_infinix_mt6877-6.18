@@ -1254,6 +1254,8 @@ static int _mt_cpufreq_init(struct cpufreq_policy *policy)
 	cpu_dev = get_cpu_device(policy->cpu);
 
 	policy->cpuinfo.transition_latency = 1000;
+	/* v4.19 made 1 ms of the latency above, the core no longer does */
+	policy->transition_delay_us = 1000;
 
 #ifdef CPU_DVFS_NOT_READY
 	return 0;
