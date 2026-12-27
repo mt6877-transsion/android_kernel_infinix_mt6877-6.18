@@ -10520,6 +10520,9 @@ static void cpu_util_update_eff(struct cgroup_subsys_state *css)
 		for_each_clamp_id(clamp_id) {
 			/* Assume effective clamps matches requested clamps */
 			eff[clamp_id] = css_tg(css)->uclamp_req[clamp_id].value;
+			if (clamp_id == UCLAMP_MIN)
+				eff[clamp_id] = max(eff[clamp_id],
+						    css_tg(css)->uclamp_min_floor);
 			/* Cap effective clamps with parent's effective clamps */
 			if (uc_parent &&
 			    eff[clamp_id] > uc_parent[clamp_id].value) {
@@ -10622,6 +10625,39 @@ static ssize_t cpu_uclamp_write(struct kernfs_open_file *of, char *buf,
 	cpu_util_update_eff(of_css(of));
 
 	return nbytes;
+}
+
+/**
+ * sched_group_uclamp_floor - Raise the minimum clamp of a top level group
+ * @name: name of the group, such as "top-app"
+ * @percent: lower bound for cpu.uclamp.min, 0 removes it
+ *
+ * The value written to cpu.uclamp.min stays as it is, the higher one counts.
+ */
+int sched_group_uclamp_floor(const char *name, unsigned int percent)
+{
+	struct cgroup_subsys_state *css;
+	char buf[32];
+
+	if (percent > 100)
+		return -EINVAL;
+	if (percent)
+		sched_uclamp_enable();
+
+	guard(mutex)(&uclamp_mutex);
+	guard(rcu)();
+
+	css_for_each_child(css, &root_task_group.css) {
+		if (cgroup_name(css->cgroup, buf, sizeof(buf)) < 0 ||
+		    strcmp(buf, name))
+			continue;
+		css_tg(css)->uclamp_min_floor =
+			percent * SCHED_CAPACITY_SCALE / 100;
+		cpu_util_update_eff(css);
+		return 0;
+	}
+
+	return -ENOENT;
 }
 
 static ssize_t cpu_uclamp_min_write(struct kernfs_open_file *of,

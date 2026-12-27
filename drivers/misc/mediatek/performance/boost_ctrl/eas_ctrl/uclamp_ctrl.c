@@ -189,6 +189,25 @@ int update_eas_uclamp_min(int kicker, int cgroup_idx, int value)
 	ret = ruby_perfserv_set_group_uclamp(cgroup_idx, final);
 	mutex_unlock(&boost_eas);
 	return ret ?: final;
+#elif defined(CONFIG_UCLAMP_TASK_GROUP)
+	static const char * const groups[] = {
+		[CGROUP_FG] = "foreground",
+		[CGROUP_BG] = "background",
+		[CGROUP_TA] = "top-app",
+	};
+	int i, final = 0, ret;
+
+	if (cgroup_idx < 0 || cgroup_idx >= ARRAY_SIZE(groups) ||
+	    !groups[cgroup_idx] || kicker < 0 || kicker >= EAS_UCLAMP_MAX_KIR)
+		return -EINVAL;
+
+	mutex_lock(&boost_eas);
+	uclamp_min[cgroup_idx][kicker] = check_uclamp_value(value);
+	for (i = 0; i < EAS_UCLAMP_MAX_KIR; i++)
+		final = max(final, uclamp_min[cgroup_idx][i]);
+	ret = sched_group_uclamp_floor(groups[cgroup_idx], final);
+	mutex_unlock(&boost_eas);
+	return ret ?: final;
 #else
 	return -1;
 #endif
@@ -1400,6 +1419,27 @@ out:
 		prefer_idle[i] = 0;
 		debug_prefer_idle[i] = -1;
 	}
+	for (i = 0; i < ARRAY_SIZE(entries); i++)
+		if (!proc_create(entries[i].name, 0644, parent,
+				 entries[i].fops))
+			return -ENOMEM;
+#elif defined(CONFIG_UCLAMP_TASK_GROUP)
+	static const struct {
+		const char *name;
+		const struct proc_ops *fops;
+	} entries[] = {
+		PROC_ENTRY(perf_fg_uclamp_min),
+		PROC_ENTRY(perf_bg_uclamp_min),
+		PROC_ENTRY(perf_ta_uclamp_min),
+#ifdef MTK_K14_EAS_BOOST
+		PROC_ENTRY(perfserv_fg_uclamp_min),
+		PROC_ENTRY(perfserv_bg_uclamp_min),
+		PROC_ENTRY(perfserv_ta_uclamp_min),
+#endif
+	};
+	size_t i;
+
+	mutex_init(&boost_eas);
 	for (i = 0; i < ARRAY_SIZE(entries); i++)
 		if (!proc_create(entries[i].name, 0644, parent,
 				 entries[i].fops))

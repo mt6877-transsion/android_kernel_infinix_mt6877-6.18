@@ -2533,4 +2533,8 @@ extern void migrate_enable(void);
 
 DEFINE_LOCK_GUARD_0(migrate, migrate_disable(), migrate_enable())
 
+#ifdef CONFIG_UCLAMP_TASK_GROUP
+int sched_group_uclamp_floor(const char *name, unsigned int percent);
+#endif
+
 #endif
