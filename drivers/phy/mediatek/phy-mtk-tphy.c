@@ -341,6 +341,7 @@ struct mtk_phy_instance {
 	int pre_emphasis;
 	bool bc12_en;
 	bool type_force_mode;
+	bool debugfs_ready;
 };
 
 struct mtk_tphy {
@@ -1544,7 +1545,10 @@ static struct phy *mtk_phy_xlate(struct device *dev,
 
 	phy_parse_property(tphy, instance);
 	phy_type_set(instance);
-	phy_debugfs_init(instance);
+	if (!instance->debugfs_ready) {
+		phy_debugfs_init(instance);
+		instance->debugfs_ready = true;
+	}
 
 	return instance->phy;
 }
