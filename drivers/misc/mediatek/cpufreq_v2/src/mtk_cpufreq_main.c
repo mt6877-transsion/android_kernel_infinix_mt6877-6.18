@@ -1144,17 +1144,12 @@ static int _mt_cpufreq_target(struct cpufreq_policy *policy,
 	struct mt_cpu_dvfs *p;
 	unsigned int new_opp_idx;
 #ifdef POLICY_FREQ_LIMIT_CHECK
-	int cpu;
+	struct cpufreq_freqs freqs;
 #endif
 	p = id_to_cpu_dvfs(_get_cpu_dvfs_id(policy->cpu));
 
 	if (!p)
 		return -EINVAL;
-
-#ifdef POLICY_FREQ_LIMIT_CHECK
-	for_each_cpu(cpu, p->mt_policy->cpus)
-		trace_cpu_frequency(target_freq, cpu);
-#endif
 
 	new_opp_idx = cpufreq_frequency_table_target(policy, target_freq,
 						     policy->min, policy->max,
@@ -1169,7 +1164,17 @@ static int _mt_cpufreq_target(struct cpufreq_policy *policy,
 									NULL);
 
 #ifdef POLICY_FREQ_LIMIT_CHECK
-	p->mt_policy->cur = target_freq;
+	/*
+	 * The firmware does the change on its own. Tell the core about it, the
+	 * scheduler scales the load of the CPUs with the current frequency.
+	 * Do this without the lock, the record thread takes both.
+	 */
+	freqs.old = policy->cur;
+	freqs.new = cpu_dvfs_get_freq_by_idx(p, new_opp_idx);
+	if (freqs.old != freqs.new) {
+		cpufreq_freq_transition_begin(policy, &freqs);
+		cpufreq_freq_transition_end(policy, &freqs, 0);
+	}
 #endif
 	return 0;
 }
