@@ -1831,7 +1831,7 @@ int conninfra_core_thermal_query(int *temp_val)
 	} else {
 		ratelimit_set_flags(&_rs, RATELIMIT_MSG_ON_RELEASE);
 		if (__ratelimit(&_rs) || *temp_val > PRINT_TEMP_THRESHOLD)
-			pr_info("ret=[%d] temp=[%d]\n", ret, *temp_val);
+			pr_debug("ret=[%d] temp=[%d]\n", ret, *temp_val);
 	}
 
 	return ret;
