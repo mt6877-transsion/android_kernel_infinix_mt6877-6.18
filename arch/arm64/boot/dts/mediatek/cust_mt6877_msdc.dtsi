@@ -104,6 +104,15 @@
 	mediatek,tuning-step = <32>;
 };
 
+/*
+ * The power chip switches the supply of the card off while its own card detect
+ * input says that the slot is empty. The switch of this phone is high with the
+ * card in, the driver default is for a switch that is low.
+ */
+&mt6360_ldo {
+	sdcard_hlact = <0>;
+};
+
 /* 2.9 V like the stock kernel, the core takes the highest voltage it finds */
 &mt_pmic_vmch_ldo_reg {
 	regulator-min-microvolt = <2900000>;
