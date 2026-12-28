@@ -42,6 +42,7 @@
 #include <linux/platform_data/spi-mt65xx.h>
 
 #include "mtk_disp_notify.h"
+#include "tran_fp.h"
 
 #define TRAN_FP_NAME		"tran_fp"
 #define FPSENSOR_DEV_NAME	"fpsensor"
@@ -69,66 +70,12 @@
 					_IOWR(FPSENSOR_IOC_MAGIC, 21, u32)
 #define FPSENSOR_IOC_NOOP_22		_IOWR(FPSENSOR_IOC_MAGIC, 22, u32)
 
-struct tran_fp_data {
-	struct spi_device *spi;
-	struct device_node *of_node;
-
-	/* Regulator (strictly bounded by DTB min/max microvolt) */
-	struct regulator *vdd;
-	u32 vdd_min_uv;
-	u32 vdd_max_uv;
-	bool vdd_always_on;
-	bool vdd_inited;
-	bool power_on;
-
-	/* Pinctrl */
-	struct pinctrl *pinctrl;
-	struct pinctrl_state *pin_irq;
-	struct pinctrl_state *pin_rst_high;
-	struct pinctrl_state *pin_rst_low;
-	struct pinctrl_state *pin_spi_default;
-	struct pinctrl_state *pin_spi_gpio;
-
-	/* GPIOs & IRQ */
-	int reset_gpio;
-	int irq_gpio;
-	int irq;
-	bool irq_enabled;
-	bool irq_requested;
-	int irq_flag;		/* 0=none, 1=irq, 2=blankon */
-	int cancel_wait;
-	int report_blankon;
-	u8 fp_status;		/* 1=screen on, 0=screen off */
-
-	/* Clocks */
-	bool clk_enabled;
-
-	/* Sync */
-	struct mutex buf_lock;
-	struct mutex sysfs_lock;
-	int users;
-	wait_queue_head_t wq_irq_return;
-	struct fasync_struct *async_queue;
-	struct wakeup_source *ws_irq;
-
-	/* Display notifier */
-	struct notifier_block disp_notifier;
-	bool disp_registered;
-
-	/* Miscdev, sysfs, proc */
-	struct miscdevice miscdev;
-	struct kobject *kobj;
-	struct proc_dir_entry *proc_entry;
-	char vendor_name[32];
-	char ic_name[32];
-};
-
 static struct tran_fp_data *g_fp;
 static DEFINE_MUTEX(g_fp_list_lock);
 
 /* ---------- Regulator / power helpers ---------- */
 
-static int tran_fp_power_init(struct tran_fp_data *fp, bool enable)
+int tran_fp_power_init(struct tran_fp_data *fp, bool enable)
 {
 	struct device_node *reg_np;
 	int ret = 0;
@@ -203,7 +150,7 @@ static int tran_fp_power_init(struct tran_fp_data *fp, bool enable)
 	return 0;
 }
 
-static int tran_fp_power_onoff(struct tran_fp_data *fp, bool on)
+int tran_fp_power_onoff(struct tran_fp_data *fp, bool on)
 {
 	int ret = 0;
 
@@ -229,7 +176,7 @@ static int tran_fp_power_onoff(struct tran_fp_data *fp, bool on)
 
 /* ---------- Clock & reset helpers ---------- */
 
-static void tran_fp_open_clock(struct tran_fp_data *fp)
+void tran_fp_open_clock(struct tran_fp_data *fp)
 {
 	if (!fp || !fp->spi || fp->clk_enabled)
 		return;
@@ -238,7 +185,7 @@ static void tran_fp_open_clock(struct tran_fp_data *fp)
 	fp->clk_enabled = true;
 }
 
-static void tran_fp_close_clock(struct tran_fp_data *fp)
+void tran_fp_close_clock(struct tran_fp_data *fp)
 {
 	if (!fp || !fp->spi || !fp->clk_enabled)
 		return;
@@ -247,7 +194,7 @@ static void tran_fp_close_clock(struct tran_fp_data *fp)
 	fp->clk_enabled = false;
 }
 
-static void tran_fp_select_reset(struct tran_fp_data *fp, bool high)
+void tran_fp_select_reset(struct tran_fp_data *fp, bool high)
 {
 	struct pinctrl_state *st;
 
@@ -259,7 +206,7 @@ static void tran_fp_select_reset(struct tran_fp_data *fp, bool high)
 		pinctrl_select_state(fp->pinctrl, st);
 }
 
-static int tran_fp_reset_sensor(struct tran_fp_data *fp, u32 low_us, u32 high_us)
+int tran_fp_reset_sensor(struct tran_fp_data *fp, u32 low_us, u32 high_us)
 {
 	if (!fp)
 		return -EINVAL;
@@ -277,7 +224,7 @@ static int tran_fp_reset_sensor(struct tran_fp_data *fp, u32 low_us, u32 high_us
 
 /* ---------- IRQ helpers ---------- */
 
-static void tran_fp_enable_irq(struct tran_fp_data *fp)
+void tran_fp_enable_irq(struct tran_fp_data *fp)
 {
 	if (!fp || !fp->irq_requested || fp->irq <= 0)
 		return;
@@ -297,7 +244,7 @@ static void tran_fp_enable_irq(struct tran_fp_data *fp)
 	}
 }
 
-static void tran_fp_disable_irq(struct tran_fp_data *fp)
+void tran_fp_disable_irq(struct tran_fp_data *fp)
 {
 	if (!fp || !fp->irq_requested || fp->irq <= 0)
 		return;
@@ -486,7 +433,7 @@ static const struct attribute_group tran_fp_attribute_group = {
 
 /* ---------- file_operations ---------- */
 
-static int tran_fp_open(struct inode *inode, struct file *filp)
+int tran_fp_open(struct inode *inode, struct file *filp)
 {
 	struct tran_fp_data *fp;
 
@@ -501,11 +448,11 @@ static int tran_fp_open(struct inode *inode, struct file *filp)
 	filp->private_data = fp;
 	nonseekable_open(inode, filp);
 	mutex_unlock(&g_fp_list_lock);
-	pr_info("tran_fp: /dev/%s opened (users=%d)\n", FPSENSOR_DEV_NAME, fp->users);
+	pr_info("tran_fp: /dev/%s opened (users=%d)\n", fp->dev_name, fp->users);
 	return 0;
 }
 
-static int tran_fp_release(struct inode *inode, struct file *filp)
+int tran_fp_release(struct inode *inode, struct file *filp)
 {
 	struct tran_fp_data *fp = filp->private_data;
 
@@ -782,8 +729,6 @@ static int tran_fp_probe(struct spi_device *spi)
 	u8 id_hi = 0, id_lo = 0;
 	int ret;
 
-	pr_info("tran_fp: probe start (chipone fpsensor)\n");
-
 	fp = kzalloc(sizeof(*fp), GFP_KERNEL);
 	if (!fp)
 		return -ENOMEM;
@@ -796,6 +741,9 @@ static int tran_fp_probe(struct spi_device *spi)
 	mutex_init(&fp->sysfs_lock);
 	init_waitqueue_head(&fp->wq_irq_return);
 
+	fp->dev_name = FPSENSOR_DEV_NAME;
+	fp->fops = &tran_fp_fops;
+	fp->disp_notifier.notifier_call = cf_disp_notifier_callback;
 	strscpy(fp->vendor_name, FPSENSOR_VENDOR_NAME, sizeof(fp->vendor_name));
 	strscpy(fp->ic_name, FPSENSOR_DEFAULT_IC, sizeof(fp->ic_name));
 
@@ -823,7 +771,10 @@ static int tran_fp_probe(struct spi_device *spi)
 	if (ret)
 		pr_warn("tran_fp: spi_setup warning: %d\n", ret);
 
-	if (cf_read_chip_id(fp, &id_hi, &id_lo) == 0) {
+	/* The stock kernel asks for the sensors in this order too. */
+	if (tran_fp_silead_probe(fp) == 0) {
+		pr_info("tran_fp: detected silead %s\n", fp->ic_name);
+	} else if (cf_read_chip_id(fp, &id_hi, &id_lo) == 0) {
 		if (id_hi == 0x73 && id_lo == 0x12)
 			strscpy(fp->ic_name, "ICNF7312BL", sizeof(fp->ic_name));
 		else if (id_hi == 0x73 && id_lo == 0x32)
@@ -849,24 +800,26 @@ static int tran_fp_probe(struct spi_device *spi)
 			pr_warn("tran_fp: sysfs_create_group failed: %d\n", ret);
 	}
 
-	fp->proc_entry = proc_create("fpsensor", 0444, NULL, &cf_proc_fops);
-	if (!fp->proc_entry)
-		pr_warn("tran_fp: failed to create /proc/fpsensor\n");
+	if (!fp->vendor_data) {
+		fp->proc_entry = proc_create("fpsensor", 0444, NULL,
+					     &cf_proc_fops);
+		if (!fp->proc_entry)
+			pr_warn("tran_fp: failed to create /proc/fpsensor\n");
+	}
 
 	fp->miscdev.minor = MISC_DYNAMIC_MINOR;
-	fp->miscdev.name = FPSENSOR_DEV_NAME;
-	fp->miscdev.fops = &tran_fp_fops;
+	fp->miscdev.name = fp->dev_name;
+	fp->miscdev.fops = fp->fops;
 	fp->miscdev.mode = 0664;
 	g_fp = fp;
 	ret = misc_register(&fp->miscdev);
 	if (ret) {
 		g_fp = NULL;
 		pr_err("tran_fp: misc_register(%s) failed: %d\n",
-		       FPSENSOR_DEV_NAME, ret);
+		       fp->dev_name, ret);
 		goto err_sysfs;
 	}
 
-	fp->disp_notifier.notifier_call = cf_disp_notifier_callback;
 	ret = mtk_disp_notifier_register("tran_fp", &fp->disp_notifier);
 	if (ret)
 		pr_warn("tran_fp: mtk_disp_notifier_register warning: %d\n", ret);
@@ -874,7 +827,7 @@ static int tran_fp_probe(struct spi_device *spi)
 		fp->disp_registered = true;
 
 	pr_info("tran_fp: registered /dev/%s (ic=%s, vendor=%s)\n",
-		FPSENSOR_DEV_NAME, fp->ic_name, fp->vendor_name);
+		fp->dev_name, fp->ic_name, fp->vendor_name);
 	return 0;
 
 err_sysfs:
@@ -887,6 +840,8 @@ err_sysfs:
 		kobject_put(fp->kobj);
 		fp->kobj = NULL;
 	}
+	if (fp->vendor_data)
+		tran_fp_silead_remove(fp);
 	wakeup_source_unregister(fp->ws_irq);
 	tran_fp_close_clock(fp);
 	tran_fp_power_onoff(fp, false);
@@ -908,7 +863,7 @@ static void tran_fp_remove(struct spi_device *spi)
 		fp->disp_registered = false;
 	}
 
-	if (fp->irq_requested && fp->irq > 0) {
+	if (!fp->vendor_data && fp->irq_requested && fp->irq > 0) {
 		tran_fp_disable_irq(fp);
 		disable_irq_wake(fp->irq);
 		free_irq(fp->irq, fp);
@@ -921,6 +876,8 @@ static void tran_fp_remove(struct spi_device *spi)
 
 	misc_deregister(&fp->miscdev);
 	g_fp = NULL;
+	if (fp->vendor_data)
+		tran_fp_silead_remove(fp);
 
 	if (fp->kobj) {
 		sysfs_remove_group(fp->kobj, &tran_fp_attribute_group);
