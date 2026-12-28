@@ -95,6 +95,7 @@ const struct flashlight_device_id flashlight_id[] = {
 	/* only the drivers whose chip is found are registered */
 	{0, 0, 0, "flashlights-aw36516", 1, 0},
 	{0, 1, 0, "flashlights-aw36516", 0, 0},
+	{1, 0, 0, "flash-ocp81375", 0, 1},
 };
 #else
 const struct flashlight_device_id flashlight_id[] = {

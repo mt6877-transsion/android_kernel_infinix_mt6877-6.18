@@ -29,6 +29,13 @@ config MTK_FLASHLIGHT_AW36516
 	  Say Y here to support the Awinic AW36516, the driver of the two rear
 	  flash LEDs of the Infinix X6815 and X6815B.
 
+config MTK_FLASHLIGHT_OCP81375_SUB
+	tristate "Mediatek front flashlight with driver IC (OCP81375)"
+	depends on MTK_FLASHLIGHT && I2C && PINCTRL
+	help
+	  Say Y here to support the Orient-Chip OCP81375 as the driver of the
+	  front flash LED of the Infinix X6815 and X6815B.
+
 config MTK_FLASHLIGHT_LED191
 	tristate "Mediatek flashlight led191 gpio driver"
 	depends on MTK_FLASHLIGHT
