@@ -92,6 +92,9 @@ const struct flashlight_device_id flashlight_id[] = {
 	/* {TYPE, CT, PART, "NAME", CHANNEL, DECOUPLE} */
 	{0, 0, 0, "flashlights-aw3644", 1, 1},
 	{1, 0, 0, "flashlights-aw3644", 0, 1},
+	/* only the drivers whose chip is found are registered */
+	{0, 0, 0, "flashlights-aw36516", 1, 0},
+	{0, 1, 0, "flashlights-aw36516", 0, 0},
 };
 #else
 const struct flashlight_device_id flashlight_id[] = {

@@ -22,6 +22,13 @@ config MTK_FLASHLIGHT_AW3644
 
 	  Say M here if you want to compile this driver as a module.
 
+config MTK_FLASHLIGHT_AW36516
+	tristate "Mediatek flashlight with driver IC (AW36516)"
+	depends on MTK_FLASHLIGHT && I2C && PINCTRL
+	help
+	  Say Y here to support the Awinic AW36516, the driver of the two rear
+	  flash LEDs of the Infinix X6815 and X6815B.
+
 config MTK_FLASHLIGHT_LED191
 	tristate "Mediatek flashlight led191 gpio driver"
 	depends on MTK_FLASHLIGHT
