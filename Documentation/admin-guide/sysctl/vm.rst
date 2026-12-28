@@ -38,6 +38,7 @@ Currently, these files are in /proc/sys/vm:
 - dirty_writeback_centisecs
 - drop_caches
 - enable_soft_offline
+- extra_free_kbytes
 - extfrag_threshold
 - highmem_is_dirtyable
 - hugetlb_shm_group
@@ -321,6 +322,18 @@ following requests to soft offline pages will not be performed:
 - On ARM, the request to soft offline pages from GHES driver.
 
 - On PARISC, the request to soft offline pages from Page Deallocation Table.
+
+extra_free_kbytes
+=================
+
+This parameter tells the VM to keep extra free memory between the threshold
+where background reclaim (kswapd) kicks in, and the threshold where direct
+reclaim (by allocating processes) kicks in.
+
+This is useful for workloads that require low latency memory allocations
+and have a bounded burstiness in memory allocations. Android sets it from
+the size of the screen.
+
 
 extfrag_threshold
 =================
