@@ -6509,7 +6509,11 @@ static int zone_batchsize(struct zone *zone)
 #endif
 }
 
-static int percpu_pagelist_high_fraction;
+/*
+ * Keep the per CPU lists small and fixed by default. The automatic size can
+ * park tens of MB that MemFree does not count, and lmkd kills apps for it.
+ */
+static int percpu_pagelist_high_fraction = 2048;
 static int zone_highsize(struct zone *zone, int batch, int cpu_online,
 			 int high_fraction)
 {
