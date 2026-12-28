@@ -1946,6 +1946,14 @@ void timekeeping_resume(void)
 	u64 cycle_now, nsec;
 	unsigned long flags;
 
+	/*
+	 * The MediaTek s2idle code runs the syscore callbacks between
+	 * tick_freeze() and tick_unfreeze(), so this runs twice for each sleep.
+	 * Add the sleep time only once.
+	 */
+	if (!timekeeping_suspended)
+		return;
+
 	read_persistent_clock64(&ts_new);
 
 	clockevents_resume();
