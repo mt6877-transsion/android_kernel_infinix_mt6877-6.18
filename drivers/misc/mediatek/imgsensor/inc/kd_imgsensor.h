@@ -625,4 +625,12 @@ void KD_IMGSENSOR_PROFILE_I2C(char *tag, int trans_num);
 #define GC02M1MACRO_SENSOR_ID                        0x02E3
 #define SENSOR_DRVNAME_GC02M1MACRO_MIPI_RAW          "gc02m1macro_mipi_raw"
 
+/* Transsion h771 and h772 camera sensors, IDs as the camera HAL knows them */
+#define S5KGM1ST_SENSOR_ID                           0xF8D1
+#define SENSOR_DRVNAME_S5KGM1ST_MIPI_RAW             "s5kgm1st_mipi_raw"
+#define S5K3L6TELE_SENSOR_ID                         0x30C7
+#define SENSOR_DRVNAME_S5K3L6TELE_MIPI_RAW           "s5k3l6tele_mipi_raw"
+#define GC02M1B_RAW_SENSOR_ID                        0x02E1
+#define SENSOR_DRVNAME_GC02M1B_MIPI_RAW              "gc02m1b_mipi_raw"
+
 #endif              /* _KD_IMGSENSOR_H */

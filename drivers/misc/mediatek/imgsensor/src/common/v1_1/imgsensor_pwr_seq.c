@@ -72,6 +72,49 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 		},
 	},
 #endif
+#if defined(S5KGM1ST_MIPI_RAW)
+	{
+		SENSOR_DRVNAME_S5KGM1ST_MIPI_RAW,
+		{
+			{RST, Vol_Low, 0},
+			{DOVDD, Vol_1800, 0},
+			{AVDD, Vol_2800, 0},
+			{DVDD, Vol_1050, 1},
+			{AFVDD, Vol_2800, 0},
+			{RST, Vol_High, 1},
+			{SensorMCLK, Vol_High, 2},
+		},
+	},
+#endif
+#if defined(S5K3L6TELE_MIPI_RAW)
+	{
+		SENSOR_DRVNAME_S5K3L6TELE_MIPI_RAW,
+		{
+			{RST, Vol_Low, 0},
+			{DOVDD, Vol_1800, 1},
+			{DVDD, Vol_1050, 1},
+			{EXTA2, Vol_2800, 1},
+			{RST, Vol_High, 1},
+			{SensorMCLK, Vol_High, 0},
+		},
+	},
+#endif
+#if defined(GC02M1B_MIPI_RAW)
+	{
+		SENSOR_DRVNAME_GC02M1B_MIPI_RAW,
+		{
+			{PDN, Vol_High, 0},
+			{RST, Vol_Low, 0},
+			{DOVDD, Vol_1800, 1},
+			{EXTA2, Vol_2800, 1},
+			{SensorMCLK, Vol_High, 0},
+			{PDN, Vol_Low, 0, Vol_High},
+			{RST, Vol_High, 5},
+			{SensorMCLK, Vol_High, 0},
+			{PDN, Vol_Low, 0, Vol_High},
+		},
+	},
+#endif
 #if defined(IMX766_MIPI_RAW)
 	{
 		SENSOR_DRVNAME_IMX766_MIPI_RAW,
