@@ -51,3 +51,20 @@ config MTK_PUMP_EXPRESS_PLUS_20_SUPPORT
 	  and has better thermal performance than PE+.
 	  Set Yes to enable PE+2.0
 	  Set No to disable PE+2.0
+
+config MTK_PUMP_EXPRESS_50_SUPPORT
+	bool "MediaTek PUMP EXPRESS 5.0"
+	select RT_PROP_CHGALGO
+	depends on MTK_CHARGER
+	help
+	  Fast charging technology using a divider charger to achieve better
+	  charging ability. It has higher charging efficiency and better
+	  thermal performance than using the switching charger.
+	  Set Yes to enable PE5.0
+	  Set No to disable PE5.0
+
+config RT_PROP_CHGALGO
+	bool "Richtek proprietary charging algorithm"
+	depends on MTK_CHARGER
+	help
+	  Charging algorithm for divider chargers. It is used by PE5.0.
