@@ -82,3 +82,10 @@ config CHARGER_RT9759
 	help
 	  Say Y here to enable support for the RT9759 switched capacitor
 	  divider charger.
+
+config TRAN_USB_SWITCH
+	bool "USB data line switch of the Infinix X6815 and X6815B"
+	depends on PINCTRL && OF
+	help
+	  Say Y here to keep the external switch on the D+ and D- lines of
+	  the Infinix X6815 and X6815B on the USB controller.
