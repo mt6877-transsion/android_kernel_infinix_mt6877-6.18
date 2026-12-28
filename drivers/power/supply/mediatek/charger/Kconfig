@@ -75,3 +75,10 @@ config CHARGER_HL7138
 	help
 	  Say Y here to enable support for the HL7138 and HL7139
 	  switched capacitor divider chargers.
+
+config CHARGER_RT9759
+	bool "Richtek RT9759 divider charger"
+	depends on MTK_CHARGER && I2C
+	help
+	  Say Y here to enable support for the RT9759 switched capacitor
+	  divider charger.
