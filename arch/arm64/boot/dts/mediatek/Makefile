@@ -7,6 +7,7 @@ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6795-sony-xperia-m5.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt6797-evb.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt6797-x20-dev.dtb
 dtb-$(CONFIG_MACH_MT6877) += mt6877.dtb
+dtb-$(CONFIG_MACH_MT6877) += mt6877-h772.dtb
 dtb-$(CONFIG_MACH_MT6877) += x6815c_h777.dtbo
 dtb-$(CONFIG_MACH_MT6877) += x6815d_h777.dtbo
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt7622-rfb1.dtb
@@ -113,6 +114,7 @@ dtb-$(CONFIG_ARCH_MEDIATEK) += mt8516-pumpkin.dtb
 
 # Device tree overlays support
 DTC_FLAGS_mt6877 := -@
+DTC_FLAGS_mt6877-h772 := -@
 DTC_FLAGS_mt7986a-bananapi-bpi-r3 := -@
 DTC_FLAGS_mt7986a-bananapi-bpi-r3-mini := -@
 DTC_FLAGS_mt7988a-bananapi-bpi-r4 := -@

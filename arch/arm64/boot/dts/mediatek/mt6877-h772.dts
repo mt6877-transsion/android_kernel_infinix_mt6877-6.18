@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Infinix X6815 (h771) and X6815B (h772)
+ *
+ * The device trees of the two phones and the h777 are the same but for the
+ * parts below. The rest of the board comes from the overlay of the phone.
+ */
+
+#include "mt6877.dts"
+#include "bat_setting/h772_battery.dtsi"
+
+&bat_gm30 {
+	/* The battery ID is on another ADC channel */
+	io-channels = <&auxadc 4>;
+};
+
+/* Its USB redriver answers at another address */
+/delete-node/ &ps5169;
+
+&i2c6 {
+	ps5169: ps5169@39 {
+		compatible = "parade,ps5169";
+		reg = <0x39>;
+		status = "disabled";
+	};
+};
+
+/* The front end modules are in the WiFi NVRAM */
+/delete-node/ &connfem;
+/delete-node/ &wlan7204h_wf0;
+/delete-node/ &wlan7204h_wf1;
+/delete-node/ &wlan7102c_wf0;
+/delete-node/ &wlan7102c_wf1;
+
+/*
+ * The GC02M1B answers with the ID of the GC02M1, which would be found first.
+ */
+&kd_camera_hw1 {
+	cust-sensor = "s5kgm1st_mipi_raw hi1631q_mipi_raw s5k3l6tele_mipi_raw gc02m1b_mipi_raw";
+};
+
+&mt_pmic_vfp_ldo_reg {
+	regulator-min-microvolt = <1200000>;
+	regulator-max-microvolt = <3600000>;
+};
+
+&u2port0 {
+	/delete-property/ mediatek,rx-sqth;
+	/delete-property/ mediatek,rev4;
+};
+
+&memory_ssmr_features {
+	ta-elf-size = <0 0x1000000>;
+	ta-stack-heap-size = <0 0x6000000>;
+	sdsp-tee-sharedmem-size = <0 0x1000000>;
+	sdsp-firmware-size = <0 0x1000000>;
+	tui-size = <0 0x4000000>;
+};
