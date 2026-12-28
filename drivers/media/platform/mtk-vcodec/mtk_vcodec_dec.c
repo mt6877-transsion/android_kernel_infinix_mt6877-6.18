@@ -2732,6 +2732,9 @@ static int mtk_vdec_s_ctrl(struct v4l2_ctrl *ctrl)
 		ctx->dec_params.operating_rate = ctrl->val;
 		ctx->dec_param_change |= MTK_DEC_PARAM_OPERATING_RATE;
 		break;
+	case V4L2_CID_MPEG_MTK_REAL_TIME_PRIORITY:
+		ctx->dec_params.priority = ctrl->val;
+		break;
 	case V4L2_CID_MPEG_MTK_QUEUED_FRAMEBUF_COUNT:
 		ctx->dec_params.queued_frame_buf_count = ctrl->val;
 		break;
@@ -2883,6 +2886,11 @@ int mtk_vcodec_dec_ctrls_setup(struct mtk_vcodec_ctx *ctx)
 				&mtk_vcodec_dec_ctrl_ops,
 				V4L2_CID_MPEG_MTK_OPERATING_RATE,
 				0, 4096, 1, 0);
+
+	ctrl = mtk_vcodec_ctrl_new(&ctx->ctrl_hdl,
+				&mtk_vcodec_dec_ctrl_ops,
+				V4L2_CID_MPEG_MTK_REAL_TIME_PRIORITY,
+				-128, 1, 1, -128);
 
 	ctrl = mtk_vcodec_ctrl_new(&ctx->ctrl_hdl,
 				&mtk_vcodec_dec_ctrl_ops,
