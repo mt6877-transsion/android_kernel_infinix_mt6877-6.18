@@ -15,6 +15,8 @@
 #include <linux/wait.h>
 #include <mt-plat/v1/prop_chgalgo_class.h>
 #include <mt-plat/v1/mtk_battery.h>
+#include <mt-plat/mtk_thermal_monitor.h>
+#include "../battery/mtk_battery_internal.h"
 
 #define PCA_DV2_ALGO_VERSION	"2.0.2_G"
 #define MS_TO_NS(msec)		((msec) * 1000 * 1000)
@@ -43,6 +45,9 @@
 #define DV2_ALGO_INIT_RETRY_MAX		0
 #define DV2_ALGO_MEASURE_R_RETRY_MAX	3
 #define DV2_ALGO_MEASURE_R_AVG_TIMES	10
+#define DV2_FFC_GAP			50	/* mV */
+#define DV2_FFC_TBAT			35	/* degree */
+#define DV2_FFC_VBAT_AVG_TIMES		10
 #define DV2_VSYS_UPPER_BOUND		4700	/* mV */
 #define DV2_VSYS_UPPER_BOUND_GAP	40	/* mV */
 
@@ -86,6 +91,15 @@ enum dv2_rcable_level {
 	DV2_RCABLE_MAX,
 };
 
+enum dv2_ffc_level {
+	DV2_FFC_LOW = 0,
+	DV2_FFC_MID,
+	DV2_FFC_HIGH,
+	DV2_FFC_HIGH_EXT1,
+	DV2_FFC_HIGH_EXT2,
+	DV2_FFC_MAX,
+};
+
 enum dv2_dvchg_role {
 	DV2_DVCHG_MASTER = 0,
 	DV2_DVCHG_SLAVE,
@@ -100,15 +114,21 @@ static const char *const __dv2_algo_state_name[DV2_ALGO_STATE_MAX] = {
 	"INIT", "MEASURE_R", "SS_SWCHG", "SS_DVCHG", "CC_CV", "STOP",
 };
 
+/* Input current limit by battery voltage */
+struct dv2_ffc_table {
+	u32 vbat[DV2_FFC_MAX];		/* upper bound of the level */
+	u32 ita[DV2_FFC_MAX];		/* input current of the level */
+};
+
 /* Setting from dtsi */
 struct dv2_algo_desc {
+	struct device_node *np;
 	u32 polling_interval;		/* polling interval */
 	u32 ta_cv_ss_repeat_tmin;	/* min repeat time of ss for TA CV */
 	u32 vbat_cv;			/* vbat constant voltage */
 	u32 start_soc_min;		/* algo start bat low bound */
 	u32 start_soc_max;		/* algo start bat upper bound */
 	u32 start_vbat_max;		/* algo start bat upper bound */
-	u32 idvchg_term;		/* terminated current */
 	u32 idvchg_step;		/* input current step */
 	u32 ita_level[DV2_RCABLE_MAX];	/* input current */
 	u32 rcable_level[DV2_RCABLE_MAX];	/* cable impedance level */
@@ -140,6 +160,12 @@ struct dv2_algo_desc {
 	u32 tbat_recovery_area;
 	u32 tdvchg_recovery_area;
 	u32 tswchg_recovery_area;
+	int tpcb_level_def[DV2_THERMAL_MAX];	/* PCB temp level */
+	int tpcb_curlmt[DV2_THERMAL_MAX];	/* PCB temp current limit */
+	u32 tpcb_recovery_area;
+	struct dv2_ffc_table ffc_lt;	/* below DV2_FFC_TBAT */
+	struct dv2_ffc_table ffc_ht;	/* DV2_FFC_TBAT and above */
+	u32 idvchg_pps_term;		/* terminated current of PPS TA */
 	u32 ifod_threshold;		/* FOD current threshold */
 	u32 rsw_min;			/* min rsw */
 	u32 ircmp_rbat;			/* IR compensation's rbat */
@@ -222,6 +248,8 @@ struct dv2_algo_data {
 	enum dv2_thermal_level tta_level;
 	enum dv2_thermal_level tdvchg_level;
 	enum dv2_thermal_level tswchg_level;
+	enum dv2_thermal_level tpcb_level;
+	u32 ffc_gap[DV2_FFC_MAX - 1];
 	int thermal_throttling;
 	int jeita_vbat_cv;
 };
@@ -252,7 +280,6 @@ static struct dv2_algo_desc algo_desc_defval = {
 	.start_soc_min = 5,
 	.start_soc_max = 80,
 	.start_vbat_max = 4300,
-	.idvchg_term = 500,
 	.idvchg_step = 50,
 	.ita_level = {3000, 2700, 2400, 2000},
 	.rcable_level = {250, 278, 313, 375},
@@ -284,6 +311,18 @@ static struct dv2_algo_desc algo_desc_defval = {
 	.tswchg_level_def = {0, 0, 0, 5, 25, 55, 60, 65, 70},
 	.tswchg_curlmt = {-1, -1, -1, 200, 0, 200, 300, 400, -1},
 	.tswchg_recovery_area = 3,
+	.tpcb_level_def = {0, 0, 0, 0, 25, 42, 43, 44, 90},
+	.tpcb_curlmt = {0, 0, 0, 0, 0, 250, 750, 1250, -1},
+	.tpcb_recovery_area = 3,
+	.ffc_lt = {
+		.vbat = {4200, 4400, 4450, 0, 0},
+		.ita = {3250, 2650, 1750, 1750, 1750},
+	},
+	.ffc_ht = {
+		.vbat = {4200, 4400, 4450, 0, 0},
+		.ita = {3250, 2650, 1750, 1750, 1750},
+	},
+	.idvchg_pps_term = 1200,
 	.ifod_threshold = 200,
 	.rsw_min = 20,
 	.ircmp_rbat = 40,
@@ -877,6 +916,48 @@ out:
 }
 
 /*
+ * Select input current limit according to battery's voltage
+ * The limit of the last level is used if the voltage is unknown
+ */
+static u32 __dv2_get_ffc_ita_lmt(struct dv2_algo_info *info)
+{
+	int i, ret, vbat, tbat, sum = 0;
+	struct dv2_algo_data *data = info->data;
+	struct dv2_algo_desc *desc = info->desc;
+	struct dv2_ffc_table *ffc;
+
+	ret = __dv2_get_adc(info, PCA_ADCCHAN_TBAT, &tbat);
+	if (ret < 0) {
+		PCA_ERR("get tbat fail(%d)\n", ret);
+		tbat = DV2_FFC_TBAT;
+	}
+	ffc = tbat < DV2_FFC_TBAT ? &desc->ffc_lt : &desc->ffc_ht;
+
+	for (i = 0; i < DV2_FFC_VBAT_AVG_TIMES; i++) {
+		ret = __dv2_get_adc(info, PCA_ADCCHAN_VBAT, &vbat);
+		if (ret < 0) {
+			PCA_ERR("get vbat fail(%d)\n", ret);
+			return ffc->ita[DV2_FFC_HIGH_EXT2];
+		}
+		sum += vbat;
+	}
+	vbat = sum / DV2_FFC_VBAT_AVG_TIMES;
+
+	for (i = 0; i < DV2_FFC_HIGH_EXT2; i++) {
+		if (vbat + data->ffc_gap[i] <= ffc->vbat[i])
+			break;
+	}
+	/* Hysteresis to go back to the previous level */
+	if (i > 0)
+		data->ffc_gap[i - 1] = DV2_FFC_GAP;
+	if (i < DV2_FFC_HIGH_EXT2)
+		data->ffc_gap[i] = 0;
+	PCA_INFO("vbat(%d) tbat(%d) level(%d) ita_lmt(%d)\n", vbat, tbat, i,
+		 ffc->ita[i]);
+	return ffc->ita[i];
+}
+
+/*
  * Select current limit according to severial status
  * If switching charger is charging, add AICR setting to ita
  * For now, the following features are taken into consider
@@ -886,12 +967,15 @@ out:
  * 4. TA's temperature
  * 5. Battery's temperature
  * 6. Divider charger's temperature
+ * 7. PCB's temperature
+ * 8. Battery's voltage
  */
-static inline int __dv2_get_ita_lmt(struct dv2_algo_info *info)
+static int __dv2_get_ita_lmt(struct dv2_algo_info *info)
 {
 	struct dv2_algo_data *data = info->data;
 	struct dv2_algo_desc *desc = info->desc;
 	u32 ita = data->ita_lmt;
+	u32 ffc_ita = __dv2_get_ffc_ita_lmt(info);
 
 	mutex_lock(&data->ext_lock);
 	if (data->thermal_throttling >= 0)
@@ -902,16 +986,21 @@ static inline int __dv2_get_ita_lmt(struct dv2_algo_info *info)
 		ita = min(ita, data->ita_lmt - (2 * desc->tta_curlmt[data->tta_level]));
 		ita = min(ita, data->ita_lmt - (2 * desc->tbat_curlmt[data->tbat_level]));
 		ita = min(ita, data->ita_lmt - (2 * desc->tdvchg_curlmt[data->tdvchg_level]));
+		ita = min(ita, data->ita_lmt - (2 * desc->tpcb_curlmt[data->tpcb_level]));
 	} else {
 		ita = min(ita, data->ita_lmt - desc->tta_curlmt[data->tta_level]);
 		ita = min(ita, data->ita_lmt - desc->tbat_curlmt[data->tbat_level]);
 		ita = min(ita, data->ita_lmt - desc->tdvchg_curlmt[data->tdvchg_level]);
+		ita = min(ita, data->ita_lmt - desc->tpcb_curlmt[data->tpcb_level]);
 	}
-	PCA_INFO("ita(org,tta,tbat,tdvchg,prlmt,throt)=%d(%d,%d,%d,%d,%d,%d)\n",
+	ita = min(ita, ffc_ita);
+	ita = max(ita, desc->idvchg_pps_term);
+	PCA_INFO("ita(org,tta,tbat,tdvchg,prlmt,throt,tpcb,ffc)=%d(%d,%d,%d,%d,%d,%d,%d,%d)\n",
 		 ita, data->ita_lmt, desc->tta_curlmt[data->tta_level],
 		 desc->tbat_curlmt[data->tbat_level],
 		 desc->tdvchg_curlmt[data->tdvchg_level], data->ita_pwr_lmt,
-		 data->thermal_throttling);
+		 data->thermal_throttling, desc->tpcb_curlmt[data->tpcb_level],
+		 ffc_ita);
 	mutex_unlock(&data->ext_lock);
 	return ita;
 }
@@ -1341,6 +1430,31 @@ static int __dv2_stop(struct dv2_algo_info *info, struct dv2_stop_info *sinfo)
 	return 0;
 }
 
+static const char * const __dv2_ffc_level_name[DV2_FFC_MAX] = {
+	"low", "mid", "high", "high_ext1", "high_ext2",
+};
+
+/* The device tree has one value per battery id */
+static void dv2_parse_dt_ffc(struct device_node *np, struct dv2_ffc_table *ffc,
+			     const char *suffix)
+{
+	int i;
+	char name[32];
+
+	for (i = 0; i < DV2_FFC_MAX; i++) {
+		snprintf(name, sizeof(name), "dv2_ffc_vbat_%s%s",
+			 __dv2_ffc_level_name[i], suffix);
+		of_property_read_u32_index(np, name, gm.battery_id,
+					   &ffc->vbat[i]);
+		snprintf(name, sizeof(name), "dv2_ffc_ibat_%s%s",
+			 __dv2_ffc_level_name[i], suffix);
+		of_property_read_u32_index(np, name, gm.battery_id,
+					   &ffc->ita[i]);
+		PCA_INFO("ffc%s %s vbat(%d) ita(%d)\n", suffix,
+			 __dv2_ffc_level_name[i], ffc->vbat[i], ffc->ita[i]);
+	}
+}
+
 static inline void __dv2_init_algo_data(struct dv2_algo_info *info)
 {
 	struct dv2_algo_data *data = info->data;
@@ -1356,7 +1470,7 @@ static inline void __dv2_init_algo_data(struct dv2_algo_info *info)
 	data->idvchg_ss_init = min(data->idvchg_ss_init, data->ita_lmt);
 	data->ita_pwr_lmt = 0;
 	data->idvchg_cc = ita_level[DV2_RCABLE_NORMAL] - desc->swchg_aicr;
-	data->idvchg_term = desc->idvchg_term;
+	data->idvchg_term = desc->idvchg_pps_term;
 	data->err_retry_cnt = 0;
 	data->is_swchg_en = false;
 	data->is_dvchg_en[DV2_DVCHG_MASTER] = false;
@@ -1384,6 +1498,11 @@ static inline void __dv2_init_algo_data(struct dv2_algo_info *info)
 	data->tta_level = DV2_THERMAL_NORMAL;
 	data->tdvchg_level = DV2_THERMAL_NORMAL;
 	data->tswchg_level = DV2_THERMAL_NORMAL;
+	data->tpcb_level = DV2_THERMAL_NORMAL;
+	memset(data->ffc_gap, 0, sizeof(data->ffc_gap));
+	/* The battery is known by now, unlike at probe */
+	dv2_parse_dt_ffc(desc->np, &desc->ffc_lt, "_lt");
+	dv2_parse_dt_ffc(desc->np, &desc->ffc_ht, "");
 	data->run_once = true;
 	data->state = DV2_ALGO_INIT;
 	mutex_lock(&data->notify_lock);
@@ -1493,9 +1612,9 @@ static inline int __dv2_start(struct dv2_algo_info *info)
 		goto start;
 	}
 	ita = precise_div(percent(vbus * ibus, 90), 2 * vbat);
-	if (ita < desc->idvchg_term) {
+	if (ita < desc->idvchg_pps_term) {
 		PCA_ERR("estimated ita(%d) < idvchg_term(%d)\n", ita,
-			desc->idvchg_term);
+			desc->idvchg_pps_term);
 		return -EINVAL;
 	}
 	/* Update idvchg_ss_init */
@@ -2052,7 +2171,7 @@ static int __dv2_algo_measure_r_with_ta_cc(struct dv2_algo_info *info)
 	    !data->is_dvchg_en[DV2_DVCHG_SLAVE]) {
 		PCA_INFO("try dual dvchg\n");
 		data->tried_dual_dvchg = true;
-		data->idvchg_term = 2 * desc->idvchg_term;
+		data->idvchg_term = 2 * desc->idvchg_pps_term;
 		data->idvchg_cc = desc->ita_level_dual[DV2_RCABLE_NORMAL] -
 				  desc->swchg_aicr;
 		ret = __dv2_select_ita_lmt_by_r(info, true);
@@ -2107,7 +2226,7 @@ single_dvchg_restart:
 		return 0;
 	}
 single_dvchg_select_ita:
-	data->idvchg_term = desc->idvchg_term;
+	data->idvchg_term = desc->idvchg_pps_term;
 	data->idvchg_cc = desc->ita_level[DV2_RCABLE_NORMAL] - desc->swchg_aicr;
 	ret = __dv2_select_ita_lmt_by_r(info, false);
 	if (ret < 0) {
@@ -2200,7 +2319,7 @@ static int __dv2_check_slave_dvchg_off(struct dv2_algo_info *info)
 	struct dv2_algo_desc *desc = info->desc;
 
 	data->idvchg_cc = desc->ita_level[DV2_RCABLE_NORMAL] - desc->swchg_aicr;
-	data->idvchg_term = desc->idvchg_term;
+	data->idvchg_term = desc->idvchg_pps_term;
 	ret = __dv2_enable_dvchg_charging(info, DV2_DVCHG_SLAVE, false);
 	if (ret < 0) {
 		PCA_ERR("disable slave dvchg fail(%d)\n", ret);
@@ -2433,7 +2552,7 @@ repeat:
 	    !data->is_dvchg_en[DV2_DVCHG_SLAVE] && (data->ita_measure >= ita)) {
 		PCA_INFO("try dual dvchg\n");
 		data->tried_dual_dvchg = true;
-		data->idvchg_term = 2 * desc->idvchg_term;
+		data->idvchg_term = 2 * desc->idvchg_pps_term;
 		data->idvchg_cc = desc->ita_level_dual[DV2_RCABLE_NORMAL] -
 				  desc->swchg_aicr;
 		ret = __dv2_select_ita_lmt_by_r(info, true);
@@ -2472,7 +2591,7 @@ single_dvchg_restart:
 		}
 		return 0;
 single_dvchg_select_ita:
-		data->idvchg_term = desc->idvchg_term;
+		data->idvchg_term = desc->idvchg_pps_term;
 		data->idvchg_cc = desc->ita_level[DV2_RCABLE_NORMAL] -
 				  desc->swchg_aicr;
 		ret = __dv2_select_ita_lmt_by_r(info, false);
@@ -3277,6 +3396,34 @@ static bool __dv2_check_tswchg_level(struct dv2_algo_info *info,
 	return true;
 }
 
+/*
+ * Check and adjust PCB's temperature level
+ * return false if PCB's temperature is unknown or over maximum
+ * otherwise return true
+ */
+static bool __dv2_check_tpcb_level(struct dv2_algo_info *info,
+				   struct dv2_stop_info *sinfo)
+{
+	int tpcb;
+	struct dv2_algo_data *data = info->data;
+	struct dv2_algo_desc *desc = info->desc;
+	struct dv2_thermal_data tdata = {
+		.name = "tpcb",
+		.temp_level_def = desc->tpcb_level_def,
+		.curlmt = desc->tpcb_curlmt,
+		.temp_level = &data->tpcb_level,
+		.recovery_area = desc->tpcb_recovery_area,
+	};
+
+	tpcb = mtk_thermal_get_temp(MTK_THERMAL_SENSOR_AP);
+	if (tpcb == -127) {
+		PCA_ERR("get tpcb fail(%d)\n", tpcb);
+		return false;
+	}
+	tdata.temp = tpcb / 1000;
+	return __dv2_check_thermal_level(info, &tdata);
+}
+
 static bool
 (*__dv2_safety_check_fn[])(struct dv2_algo_info *info,
 			   struct dv2_stop_info *sinfo) = {
@@ -3290,6 +3437,7 @@ static bool
 	__dv2_check_tta_level,
 	__dv2_check_tdvchg_level,
 	__dv2_check_tswchg_level,
+	__dv2_check_tpcb_level,
 };
 
 static bool __dv2_algo_safety_check(struct dv2_algo_info *info)
@@ -4061,7 +4209,6 @@ static const struct dv2_dtprop dv2_dtprops_u32[] = {
 	DV2_DT_VALPROP(start_soc_min),
 	DV2_DT_VALPROP(start_soc_max),
 	DV2_DT_VALPROP(start_vbat_max),
-	DV2_DT_VALPROP(idvchg_term),
 	DV2_DT_VALPROP(idvchg_step),
 	DV2_DT_VALPROP(idvchg_ss_init),
 	DV2_DT_VALPROP(idvchg_ss_step),
@@ -4081,6 +4228,8 @@ static const struct dv2_dtprop dv2_dtprops_u32[] = {
 	DV2_DT_VALPROP(tbat_recovery_area),
 	DV2_DT_VALPROP(tdvchg_recovery_area),
 	DV2_DT_VALPROP(tswchg_recovery_area),
+	DV2_DT_VALPROP(tpcb_recovery_area),
+	DV2_DT_VALPROP(idvchg_pps_term),
 	DV2_DT_VALPROP(ifod_threshold),
 	DV2_DT_VALPROP(rsw_min),
 	DV2_DT_VALPROP(ircmp_rbat),
@@ -4106,6 +4255,8 @@ static const struct dv2_dtprop dv2_dtprops_s32_array[] = {
 	DV2_DT_VALPROP_ARR(tdvchg_curlmt, DV2_THERMAL_MAX),
 	DV2_DT_VALPROP_ARR(tswchg_level_def, DV2_THERMAL_MAX),
 	DV2_DT_VALPROP_ARR(tswchg_curlmt, DV2_THERMAL_MAX),
+	DV2_DT_VALPROP_ARR(tpcb_level_def, DV2_THERMAL_MAX),
+	DV2_DT_VALPROP_ARR(tpcb_curlmt, DV2_THERMAL_MAX),
 };
 
 static const char * const __dv2_dev_node_name[] = {
@@ -4160,6 +4311,7 @@ static int dv2_parse_dt(struct dv2_algo_info *info)
 			     ARRAY_SIZE(dv2_dtprops_u32_array));
 	dv2_parse_dt_s32_arr(np, (void *)desc, dv2_dtprops_s32_array,
 			     ARRAY_SIZE(dv2_dtprops_s32_array));
+	desc->np = np;
 	if (desc->swchg_aicr == 0 || desc->swchg_ichg == 0) {
 		desc->swchg_aicr = 0;
 		desc->swchg_ichg = 0;
@@ -4240,7 +4392,6 @@ static void dv2_algo_remove(struct platform_device *pdev)
 		mutex_destroy(&data->notify_lock);
 		prop_chgalgo_device_unregister(info->pca);
 	}
-
 }
 
 static int __maybe_unused dv2_algo_suspend(struct device *dev)
