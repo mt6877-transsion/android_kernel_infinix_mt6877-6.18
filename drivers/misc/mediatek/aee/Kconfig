@@ -44,3 +44,11 @@ config MTK_AEE_HANGDET
 	  MTK_AEE_HANGDET is the kernel config of hang detector feature
 	  designed by MTK, which is the mechanism to check if each cpu
 	  is alived. When cpu hang is detected, raise excetpion.
+
+config MTK_RAM_CONSOLE_CLEAR
+	bool "Clear the crash record of the bootloader"
+	depends on ARCH_MEDIATEK && OF && !MTK_AEE_IPANIC
+	help
+	  LK keeps the exception type of the last kernel in SRAM and handles
+	  each restart as a crash until a kernel clears it. MTK_AEE_IPANIC
+	  does that too. Say Y when the kernel is built without it.
