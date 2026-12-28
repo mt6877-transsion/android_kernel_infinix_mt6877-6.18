@@ -37,6 +37,11 @@
 /* The controller needs this long between power-off and the next power-on. */
 #define POWER_CYCLE_MS		30
 
+struct tianma_bias {
+	u8 num_regs;
+	u8 regs[4][2];
+};
+
 struct tianma {
 	struct drm_panel panel;
 	struct mipi_dsi_device *dsi;
@@ -44,6 +49,7 @@ struct tianma {
 	struct gpio_desc *reset_gpio;
 	struct gpio_desc *enp_gpio;
 	struct gpio_desc *enn_gpio;
+	const struct tianma_bias *bias;
 	ktime_t off_time;
 	bool prepared;
 };
@@ -474,10 +480,7 @@ static struct i2c_driver lcd_bias_driver = {
 
 static void tianma_set_bias(struct tianma *ctx)
 {
-	/* VPOS and VNEG at 5.5 V, both outputs with the stock delays */
-	static const u8 regs[][2] = {
-		{ 0x00, 0x0f }, { 0x01, 0x0f }, { 0x03, 0x33 }, { 0xff, 0x80 },
-	};
+	const struct tianma_bias *bias = ctx->bias;
 	int i, ret;
 
 	if (!lcd_bias_client) {
@@ -485,10 +488,12 @@ static void tianma_set_bias(struct tianma *ctx)
 		return;
 	}
 
-	for (i = 0; i < ARRAY_SIZE(regs); i++) {
-		ret = i2c_smbus_write_byte_data(lcd_bias_client, regs[i][0], regs[i][1]);
+	for (i = 0; i < bias->num_regs; i++) {
+		ret = i2c_smbus_write_byte_data(lcd_bias_client, bias->regs[i][0],
+						bias->regs[i][1]);
 		if (ret < 0)
-			dev_err(&ctx->dsi->dev, "bias register 0x%02x: %d\n", regs[i][0], ret);
+			dev_err(&ctx->dsi->dev, "bias register 0x%02x: %d\n",
+				bias->regs[i][0], ret);
 	}
 }
 
@@ -804,6 +809,7 @@ static int tianma_probe(struct mipi_dsi_device *dsi)
 		return dev_err_probe(dev, PTR_ERR(ctx->enn_gpio), "no negative bias GPIO\n");
 
 	ctx->dsi = dsi;
+	ctx->bias = of_device_get_match_data(dev);
 	ctx->prepared = true;
 	mipi_dsi_set_drvdata(dsi, ctx);
 
@@ -841,8 +847,20 @@ static void tianma_remove(struct mipi_dsi_device *dsi)
 	drm_panel_remove(&ctx->panel);
 }
 
+/* VPOS and VNEG at 5.5 V, both outputs with the delays of the stock kernels */
+static const struct tianma_bias x6815_bias = {
+	.num_regs = 3,
+	.regs = { { 0x00, 0x0f }, { 0x01, 0x0f }, { 0x03, 0x03 } },
+};
+
+static const struct tianma_bias x6815c_bias = {
+	.num_regs = 4,
+	.regs = { { 0x00, 0x0f }, { 0x01, 0x0f }, { 0x03, 0x33 }, { 0xff, 0x80 } },
+};
+
 static const struct of_device_id tianma_of_match[] = {
-	{ .compatible = "nt36672c,fhdp,dsi,vdo,tm,tm,120hz,x6815c" },
+	{ .compatible = "nt36672c,fhdp,dsi,vdo,tm,tm,120hz,x6815", .data = &x6815_bias },
+	{ .compatible = "nt36672c,fhdp,dsi,vdo,tm,tm,120hz,x6815c", .data = &x6815c_bias },
 	{ }
 };
 MODULE_DEVICE_TABLE(of, tianma_of_match);
