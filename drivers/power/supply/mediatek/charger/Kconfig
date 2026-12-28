@@ -68,3 +68,10 @@ config RT_PROP_CHGALGO
 	depends on MTK_CHARGER
 	help
 	  Charging algorithm for divider chargers. It is used by PE5.0.
+
+config CHARGER_HL7138
+	bool "Halo Microelectronics HL7138 divider charger"
+	depends on MTK_CHARGER && I2C
+	help
+	  Say Y here to enable support for the HL7138 and HL7139
+	  switched capacitor divider chargers.
